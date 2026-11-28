@@ -29,13 +29,13 @@ type Drill = ReturnType<typeof useDrill>
 // Excluded rows are not drill-down: the engine excluded them, so the drawer must never show one.
 // The accessible name starts with the visible text (WCAG 2.5.3).
 function ValueButton({ row, drill, col, text, tip, tone }: { row: ReviewRow; drill: Drill; col: string; text: string; tip: string; tone: string }) {
-  if (row.status === 'excluded') return <span className={`num block text-right ${tone}`}>{text}</span>
+  if (row.status === 'excluded') return <span className={`num block whitespace-nowrap text-right ${tone}`}>{text}</span>
   return (
     <Tooltip>
       <TooltipTrigger
         {...drill}
         aria-label={`${text}, ${rowLabel(row)}, ${col}. Open sources.`}
-        className={`num block w-full rounded-sm text-right hover:underline underline-offset-4 ${tone}`}
+        className={`num block w-full whitespace-nowrap rounded-sm text-right hover:underline underline-offset-4 ${tone}`}
       >
         {text}
       </TooltipTrigger>
@@ -74,6 +74,8 @@ function TableRow({ row, cur, active, warnings }: { row: ReviewRow; cur: string;
         {row.line_type === 'revenue' && (
           <span className="ml-2 text-xs text-fg-muted">Revenue</span>
         )}
+        {/* lg+: favourability sits under the name (the column is hidden there); below lg the column shows it. */}
+        <span className={`hidden lg:block ${tone}`}>{favLabel(row.favourability)}</span>
       </th>
       <td className="px-3 py-1">
         <ValueButton row={row} drill={drill} col="Budget" text={cash(row.budget, cur)} tip={tip} tone="" />
@@ -87,7 +89,7 @@ function TableRow({ row, cur, active, warnings }: { row: ReviewRow; cur: string;
       <td className="px-3 py-1">
         <ValueButton row={row} drill={drill} col="Variance %" text={pct(row.variance_percent, { signed: true })} tip={tip} tone={tone} />
       </td>
-      <td className={`px-3 py-1 ${tone}`}>{favLabel(row.favourability)}</td>
+      <td className={`px-3 py-1 lg:hidden ${tone}`}>{favLabel(row.favourability)}</td>
       <td className="px-3 py-1">
         {excluded ? (
           <>
@@ -110,11 +112,11 @@ function TotalRow({ label, t, cur }: { label: string; t: Pick<Totals, 'budget' |
   return (
     <tr className="border-t border-border">
       <th scope="row" className="px-3 py-1 text-left font-medium first:pl-0">{label}</th>
-      <td className="num px-3 py-1 text-right">{cash(t.budget, cur)}</td>
-      <td className="num px-3 py-1 text-right">{cash(t.actual, cur)}</td>
-      <td className="num px-3 py-1 text-right">{`${arrow(t.variance)} ${money(t.variance, cur, { signed: true })}`}</td>
-      <td className="num px-3 py-1 text-right">{pct(t.variance_percent, { signed: true })}</td>
-      <td className="px-3 py-1" />
+      <td className="num whitespace-nowrap px-3 py-1 text-right">{cash(t.budget, cur)}</td>
+      <td className="num whitespace-nowrap px-3 py-1 text-right">{cash(t.actual, cur)}</td>
+      <td className="num whitespace-nowrap px-3 py-1 text-right">{`${arrow(t.variance)} ${money(t.variance, cur, { signed: true })}`}</td>
+      <td className="num whitespace-nowrap px-3 py-1 text-right">{pct(t.variance_percent, { signed: true })}</td>
+      <td className="px-3 py-1 lg:hidden" />
       <td className="px-3 py-1" />
     </tr>
   )
@@ -160,7 +162,7 @@ export function VarianceTable() {
           <th scope="col" className={`${HEAD} text-right`}>Actual</th>
           <th scope="col" className={`${HEAD} text-right`}>Variance</th>
           <th scope="col" className={`${HEAD} text-right`}>Variance %</th>
-          <th scope="col" className={`${HEAD} text-left`}>Favourability</th>
+          <th scope="col" className={`${HEAD} text-left lg:hidden`}>Favourability</th>
           <th scope="col" className={`${HEAD} text-left`}>Exception</th>
         </tr>
       </thead>

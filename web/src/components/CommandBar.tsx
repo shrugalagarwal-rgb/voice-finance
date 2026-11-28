@@ -82,7 +82,7 @@ export function CommandBar({ keysOn }: { keysOn: boolean }) {
             // Full headline stays in the DOM; `truncate` only clips it visually.
             <p className="flex min-w-0 items-center gap-1.5 text-sm text-fg">
               <Check aria-hidden className="size-4 shrink-0 text-up" />
-              <span className="truncate">{review?.headline ?? 'Ready'}</span>
+              <span className="truncate" title={review?.headline}>{review?.headline ?? 'Ready'}</span>
             </p>
           )}
           {status === 'error' && (

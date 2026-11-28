@@ -89,8 +89,9 @@ function saveShortcutPref(on: boolean): void {
   }
 }
 
-// Desktop (lg+): a left column (KPI, chart, rules) and the rail beside it, each sized to its own content; the table
-// is full width below both. The root is the only scroller; scroll-pt covers the top bar and, at lg, the sticky command row.
+// Desktop (lg+): a left column (KPI, chart, rules, table) and the rail beside it, each sized to its own content.
+// Below lg the left column is `contents`, so the order is KPI, chart, rules, rail, table. The root is the only scroller;
+// scroll-pt covers the top bar and, at lg, the sticky command row.
 export default function App() {
   const report = useStore((s) => s.report)
   const review = useStore((s) => s.review)
@@ -180,7 +181,8 @@ export default function App() {
         </div>
 
         <main className="grid grid-cols-1 gap-10 px-3 py-2 md:px-4 md:py-3 lg:grid-cols-12 lg:items-start lg:gap-x-6">
-          <div className="flex min-w-0 flex-col gap-10 lg:col-span-8">
+          {/* contents below lg: its children join the grid, so the table can sit after the rail there. */}
+          <div className="flex min-w-0 flex-col gap-10 max-lg:contents lg:col-span-8">
             <div className="reveal">
               <KpiStrip />
             </div>
@@ -191,29 +193,29 @@ export default function App() {
               </div>
               <RulesLine />
             </div>
+
+            {/* One or the other, never both: VarianceTable's focus-on-mount relies on remounting after the report. */}
+            {/* No inner scroll at lg+: the page scrolls. Below lg the table scrolls sideways; the padding keeps focus rings inside. */}
+            <div
+              ref={tableWrap}
+              tabIndex={tableOverflows ? 0 : undefined}
+              role={tableOverflows ? 'region' : undefined}
+              aria-label={tableOverflows ? 'Variance table' : undefined}
+              className="reveal reveal-4 min-h-0 min-w-0 max-lg:-mx-1 max-lg:-my-1 max-lg:order-last max-lg:overflow-x-auto max-lg:px-1 max-lg:py-1"
+            >
+              {report ? (
+                <Suspense fallback={<ReportSkeleton />}>
+                  <ReportPanel />
+                </Suspense>
+              ) : (
+                <VarianceTable />
+              )}
+            </div>
           </div>
 
           <aside className="reveal reveal-3 flex min-h-0 flex-col lg:col-span-4 lg:self-start">
             <ExceptionsPanel />
           </aside>
-
-          {/* One or the other, never both: VarianceTable's focus-on-mount relies on remounting after the report. */}
-          {/* No inner scroll at lg+: the page scrolls. Below lg the table scrolls sideways; the padding keeps focus rings inside. */}
-          <div
-            ref={tableWrap}
-            tabIndex={tableOverflows ? 0 : undefined}
-            role={tableOverflows ? 'region' : undefined}
-            aria-label={tableOverflows ? 'Variance table' : undefined}
-            className="reveal reveal-4 min-h-0 max-lg:-mx-1 max-lg:-my-1 max-lg:overflow-x-auto max-lg:px-1 max-lg:py-1 lg:col-span-12"
-          >
-            {report ? (
-              <Suspense fallback={<ReportSkeleton />}>
-                <ReportPanel />
-              </Suspense>
-            ) : (
-              <VarianceTable />
-            )}
-          </div>
         </main>
 
         <ShortcutsOverlay open={helpOpen} onOpenChange={setHelpOpen} keysOn={keysOn} onKeysOnChange={changeKeysOn} />

@@ -44,7 +44,8 @@ function Tile({ label, value, format, sub, tone, open, active }: TileProps) {
           <CountUp value={value} format={format} />
         </span>
       )}
-      {sub && <span className={`num text-sm ${tone ?? 'text-fg-muted'}`}>{sub}</span>}
+      {/* one line where tiles are wide (stacked < lg); wraps in the narrow 8-col lg strip instead of overlapping the next tile */}
+      {sub && <span className={`num max-lg:whitespace-nowrap text-sm ${tone ?? 'text-fg-muted'}`}>{sub}</span>}
       {active && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-accent" />}
     </>
   )
