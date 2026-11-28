@@ -6,11 +6,9 @@ FastAPI API on `localhost:8000` plus a VoiceOS MCP server. Owner: Madhur.
 
 | File | Purpose |
 |---|---|
-| `app.py` | API used by the web app and the MCP server |
-| `mcp_server.py` | VoiceOS tools: `run_budget_variance_review`, `get_variance_details` |
-| `engine_adapter.py` | Uses Dev's `finance_engine.py` if present, else `stub_engine.py` |
-| `stub_engine.py` | Stand-in engine with fake data, so the API works before Dev's engine is ready |
-| `tests/test_api.py` | API tests |
+| `app.py` | API used by the web app and the MCP server. A thin layer over Dev's `engine/` package: every number comes from the engine, unchanged |
+| `mcp_server.py` | VoiceOS tools `run_budget_variance_review` and `get_variance_details`. They speak the engine's `headline` and `explanation` |
+| `tests/test_api.py` | API tests against the real engine and demo workbooks |
 
 ## Run
 
@@ -44,20 +42,16 @@ The API must be running first. Try saying:
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/api/health` | `{ok, engine, reviews}` |
-| POST | `/api/review` | Body `{company_id, period, compare_period}`, all optional (defaults `demo_co`, `Q3`, `Q2`). Returns the review (Dev's section 5 shape plus `compare` and `kind` per row). 422 if the period or company is unknown. |
-| GET | `/api/review/latest` | Latest review, or `null` if none yet. Poll this for voice-triggered updates. |
-| GET | `/api/review/{id}/details?department=&category=` | `{review_id, period, row, calculation, source, transactions}`. `id` can be `latest`. Matching is case-insensitive and partial. 404 if no row matches, 409 if several match. |
+| GET | `/api/health` | `{ok, engine, engine_version, reviews}` |
+| GET | `/api/workbooks` | Plain list of demo workbook names: `["clean", "with_issues"]` |
+| POST | `/api/review` | Body `{company_id, period, compare_period, workbook?}` (defaults `demo_co`, `Q3`, `Q2`, clean workbook). Returns the engine's `Review` unchanged (`engine/README.md`) |
+| GET | `/api/review/latest` | Latest review, or `null` if none yet |
+| GET | `/api/review/{id}/details?department=&category=` (or `?row_key=`) | The engine's `VarianceDetails` unchanged: row, rule, source cells, calculation steps, `explanation`. `id` can be `latest`. Also opens the drawer through `/api/state` |
+| GET | `/api/review/{id}/trace?metric=&row_key=` | The engine's `CalculationTrace` |
+| GET | `/api/state` | `{seq, event, review, drawer_metric, details, report}`, polled by the dashboard every 1 s. `seq` goes up on every action; `event.type` is `review.ready`, `details.open` or `error` |
 
-Errors come back as `{"detail": "message"}`.
+**Errors** are the engine's `EngineError.to_dict()`: `{status, code, message, details}`. HTTP 404 when `code` ends in `_not_found`, else 422.
 
-## Plugging in Dev's engine
-
-Add `backend/finance_engine.py` with:
-
-- `run_review(company_id, period, compare_period) -> dict` with keys `company`, `currency`, `rules_applied`, `rows`, `summary`, `warnings`
-- `get_transactions(company_id, period, department, category) -> list` (optional)
-
-Raise `ValueError` for bad input. Each row needs the fields the stub returns. Check `GET /api/health`: `engine` should read `finance_engine`.
+**Check the running API against the engine** from the repo root: `uv run python -m scripts.check_api`.
 
 State is in memory. Restarting the server clears reviews.

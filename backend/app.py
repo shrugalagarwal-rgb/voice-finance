@@ -1,77 +1,108 @@
+"""Voice Finance API. A thin layer over Dev's engine package (`engine/` at the repo root).
+
+No financial arithmetic happens here: every number in a response comes from the engine,
+returned unchanged. The API stores reviews in memory and keeps one polled state for the
+dashboard, so voice (MCP) and click actions show up the same way.
+"""
+
+import sys
 from itertools import count
+from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root, where `engine/` lives
 
-import engine_adapter
+from fastapi import FastAPI, Request  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
+
+import engine  # noqa: E402
+from engine import EngineError  # noqa: E402
 
 app = FastAPI(title="Voice Finance API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
-REVIEWS: dict[str, dict] = {}
-LATEST: dict = {"id": None}
+REVIEWS: dict[str, engine.Review] = {}  # review_id -> engine Review (details and trace read from it)
+STATE: dict = {"latest": None, "event": None, "drawer_metric": None, "details": None}
 SEQ = count(1)
+_seq = {"value": 0}
+
+
+def _bump(event_type: str, payload) -> None:
+    """Every action moves seq forward once, so a polling dashboard sees voice and click alike."""
+    _seq["value"] = next(SEQ)
+    STATE["event"] = {"type": event_type, "payload": payload}
+
+
+@app.exception_handler(EngineError)
+def engine_error(_: Request, err: EngineError) -> JSONResponse:
+    _bump("error", {"message": err.message})  # a voice-triggered refusal also shows on the dashboard
+    return JSONResponse(status_code=404 if err.code.endswith("_not_found") else 422, content=err.to_dict())
 
 
 class ReviewRequest(BaseModel):
     company_id: str = "demo_co"
     period: str = "Q3"
     compare_period: str | None = "Q2"
+    workbook: str | None = None  # a name from GET /api/workbooks; None = the company's clean workbook
 
 
-def _match(text: str | None, value: str) -> bool:
-    return text is None or text.strip().lower() in value.lower()
+def _review(review_id: str) -> engine.Review:
+    rid = STATE["latest"] if review_id == "latest" else review_id
+    if rid is None or rid not in REVIEWS:
+        raise EngineError("review_not_found", "No review found. Run a review first.", {"review_id": review_id})
+    return REVIEWS[rid]
 
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "engine": engine_adapter.ENGINE_NAME, "reviews": len(REVIEWS)}
+    return {"ok": True, "engine": "engine", "engine_version": engine.ENGINE_VERSION, "reviews": len(REVIEWS)}
+
+
+@app.get("/api/workbooks")
+def workbooks(company_id: str = "demo_co") -> list[str]:
+    return list(engine.WORKBOOKS.get(company_id, {}))
 
 
 @app.post("/api/review")
 def create_review(req: ReviewRequest):
-    try:
-        result = engine_adapter.run_review(req.company_id, req.period, req.compare_period)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
-    review_id = f"review-{next(SEQ):03d}"
-    review = {"review_id": review_id, "company_id": req.company_id, "period": req.period,
-              "compare_period": req.compare_period, "status": "complete", **result}
-    REVIEWS[review_id] = review
-    LATEST["id"] = review_id
-    return review
+    review = engine.run_review(req.company_id, req.period, req.compare_period, workbook=req.workbook)
+    REVIEWS[review.review_id] = review
+    STATE.update(latest=review.review_id, drawer_metric=None, details=None)
+    body = review.model_dump(mode="json")
+    _bump("review.ready", body)
+    return body
 
 
 @app.get("/api/review/latest")
 def latest_review():
-    return REVIEWS.get(LATEST["id"])
+    rid = STATE["latest"]
+    return REVIEWS[rid].model_dump(mode="json") if rid else None
 
 
 @app.get("/api/review/{review_id}/details")
-def review_details(review_id: str, department: str | None = None, category: str | None = None):
-    review = REVIEWS.get(LATEST["id"] if review_id == "latest" else review_id)
-    if review is None:
-        raise HTTPException(status_code=404, detail="No review found. Run a review first.")
-    rows = [r for r in review["rows"] if _match(department, r["department"]) and _match(category, r["category"])]
-    if not rows:
-        raise HTTPException(status_code=404, detail=f"No row matches department '{department}' and category '{category}'.")
-    if len(rows) > 1:
-        raise HTTPException(status_code=409, detail="More than one row matches: "
-                            + ", ".join(f"{r['department']} {r['category']}" for r in rows))
-    row = rows[0]
+def review_details(review_id: str, department: str | None = None, category: str | None = None, row_key: str | None = None):
+    review = _review(review_id)
+    details = engine.get_variance_details(review, department, category, row_key=row_key)
+    body = details.model_dump(mode="json")
+    STATE.update(drawer_metric=details.row.row_key, details=body)
+    _bump("details.open", body)
+    return body
+
+
+@app.get("/api/review/{review_id}/trace")
+def review_trace(review_id: str, metric: str, row_key: str):
+    return engine.trace_calculation(_review(review_id), metric, row_key).model_dump(mode="json")
+
+
+@app.get("/api/state")
+def state():
+    rid = STATE["latest"]
     return {
-        "review_id": review["review_id"],
-        "period": review["period"],
-        "row": row,
-        "calculation": {
-            "rule_id": row["rule_id"],
-            "formula": "actual - budget",
-            "percent_formula": "(actual - budget) / budget * 100",
-            "inputs": {"budget": row["budget"], "actual": row["actual"]},
-            "result": {"variance": row["variance"], "variance_percent": row["variance_percent"]},
-        },
-        "source": row["source"],
-        "transactions": engine_adapter.get_transactions(review["company_id"], review["period"],
-                                                        row["department"], row["category"]),
+        "seq": _seq["value"],
+        "event": STATE["event"],
+        "review": REVIEWS[rid].model_dump(mode="json") if rid else None,
+        "drawer_metric": STATE["drawer_metric"],
+        "details": STATE["details"],
+        "report": None,
     }
