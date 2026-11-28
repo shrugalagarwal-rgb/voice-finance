@@ -1,0 +1,134 @@
+{
+  "review_id": "review-698908a421f2",
+  "company": "Demo Company",
+  "period": "Q3",
+  "compare_period": "Q2",
+  "currency": "CAD",
+  "row": {
+    "row_key": "marketing|advertising",
+    "department": "Marketing",
+    "category": "Advertising",
+    "line_type": "expense",
+    "rule_id": "expense_variance_v1",
+    "budget": 100000,
+    "actual": 140000,
+    "variance": 40000,
+    "variance_percent": 40.0,
+    "favourability": "unfavourable",
+    "is_exception": true,
+    "exception_reason": "|variance| 40000 >= 10000 and |variance %| 40.00% >= 5%",
+    "status": "ok",
+    "source": {
+      "file": "sample_company_q2_q3.xlsx",
+      "sheet": "Q3 Actuals",
+      "row": 5,
+      "budget_cell": "C5",
+      "actual_cell": "D5"
+    },
+    "prior": {
+      "period": "Q2",
+      "status": "ok",
+      "budget": 100000,
+      "actual": 104000,
+      "variance": 4000,
+      "variance_percent": 4.0,
+      "actual_change": 36000,
+      "actual_change_percent": 34.62,
+      "source": {
+        "file": "sample_company_q2_q3.xlsx",
+        "sheet": "Q2 Actuals",
+        "row": 5,
+        "budget_cell": "C5",
+        "actual_cell": "D5"
+      }
+    },
+    "calculations": [
+      {
+        "metric": "variance",
+        "rule_id": "expense_variance_v1",
+        "formula": "actual - budget",
+        "inputs": {
+          "actual": 140000,
+          "budget": 100000
+        },
+        "expression": "140000 - 100000 = 40000",
+        "result": 40000,
+        "outcome": null
+      },
+      {
+        "metric": "variance_percent",
+        "rule_id": "expense_variance_v1",
+        "formula": "(actual - budget) / budget * 100",
+        "inputs": {
+          "actual": 140000,
+          "budget": 100000
+        },
+        "expression": "(140000 - 100000) / 100000 * 100 = 40.00%",
+        "result": 40,
+        "outcome": null
+      },
+      {
+        "metric": "favourability",
+        "rule_id": "expense_variance_v1",
+        "formula": "expense: unfavourable when variance is positive",
+        "inputs": {
+          "variance": 40000
+        },
+        "expression": "variance 40000 -> unfavourable",
+        "result": null,
+        "outcome": "unfavourable"
+      },
+      {
+        "metric": "materiality",
+        "rule_id": "expense_variance_v1",
+        "formula": "abs(variance) >= materiality_amount AND abs(variance_percent) >= materiality_percent",
+        "inputs": {
+          "variance": 40000,
+          "variance_percent": 40,
+          "materiality_amount": 10000,
+          "materiality_percent": 5
+        },
+        "expression": "|variance| 40000 >= 10000 and |variance %| 40.00% >= 5% -> material",
+        "result": null,
+        "outcome": "material"
+      },
+      {
+        "metric": "actual_change",
+        "rule_id": "period_change_v1",
+        "formula": "actual_Q3 - actual_Q2",
+        "inputs": {
+          "actual_Q3": 140000,
+          "actual_Q2": 104000
+        },
+        "expression": "140000 - 104000 = 36000",
+        "result": 36000,
+        "outcome": null
+      },
+      {
+        "metric": "actual_change_percent",
+        "rule_id": "period_change_v1",
+        "formula": "(actual_Q3 - actual_Q2) / actual_Q2 * 100",
+        "inputs": {
+          "actual_Q3": 140000,
+          "actual_Q2": 104000
+        },
+        "expression": "(140000 - 104000) / 104000 * 100 = 34.62%",
+        "result": 34.62,
+        "outcome": null
+      }
+    ],
+    "validation": []
+  },
+  "rule": {
+    "rule_id": "expense_variance_v1",
+    "name": "Expense budget variance",
+    "applies_to": "expense",
+    "formula": "actual - budget",
+    "variance_percent_formula": "(actual - budget) / budget * 100",
+    "unfavourable_when": "positive",
+    "materiality_amount": 10000,
+    "materiality_percent": 5.0,
+    "materiality_logic": "all"
+  },
+  "explanation": "Marketing Advertising in Q3: actual CAD 140,000 vs budget CAD 100,000, variance CAD +40,000 (+40.00%), unfavourable. Material under expense_variance_v1: |variance| 40000 >= 10000 and |variance %| 40.00% >= 5%. Source: sample_company_q2_q3.xlsx, sheet Q3 Actuals, budget cell C5, actual cell D5. In Q2 actual was CAD 104,000, so actual changed CAD +36,000 (+34.62%)."
+}
