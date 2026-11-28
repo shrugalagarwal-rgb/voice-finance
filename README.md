@@ -1,5 +1,7 @@
 # Voice Finance
 
+Variance reviews are slow and hard to trust. Finance teams compare budget to actual in spreadsheets, hunt for the lines that matter, and then have to prove every figure to a manager. Asking a language model to do that by voice makes it worse, because a model can state a plausible number that is wrong. Voice Finance keeps the speed of asking and removes the risk. You ask out loud, a Python engine does every calculation under the company's own rules, and each figure traces back to its workbook cell. The voice assistant and the dashboard only read the engine's output. If the data is missing or ambiguous, the engine refuses with a reason instead of guessing.
+
 A voice-driven budget-versus-actual review for a company's finance team. Ask for a review by voice ("Run our Q3 budget-versus-actual review and compare it with Q2"), and the dashboard fills in. Ask a follow-up ("Why is Marketing Advertising over budget? Show me the source figures"), and the drill-down shows the formula, the inputs and the exact workbook cells.
 
 The hackathon prototype uses **synthetic data only**: a made-up Demo Company and a fixed workbook layout.
@@ -90,7 +92,7 @@ It exposes `run_budget_variance_review` and `get_variance_details`. See `backend
 
 ## Status
 
-Engine: 73 tests pass. Backend: 7 tests pass. The API and voice path are being integrated for the demo.
+Engine: 73 tests pass. Backend: 12 tests pass. The API and voice path are being integrated for the demo.
 
 ## Team
 
