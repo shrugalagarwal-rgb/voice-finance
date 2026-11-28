@@ -1,0 +1,17 @@
+{
+  "markdown": "# Variance review: NVIDIA, Q3 FY2027 vs Q2 FY2027\n\n*MOCK DATA: all numbers and quotes below are fake.*\n\n- Revenue rose 16.8% to $46.7B, $1.7B above the $45.0B guidance midpoint. (revenue:Q3 FY2027)\n- Data Center revenue added $6.0B of the $6.7B sequential increase. (data_center_revenue:Q3 FY2027, revenue:Q3 FY2027)\n- Operating income rose 20.0% to $28.8B. EBITDA (computed) reached $29.5B. (operating_income:Q3 FY2027, ebitda:Q3 FY2027)\n",
+  "bullets": [
+    {
+      "text": "MOCK: Revenue rose 16.8% to $46.7B, $1.7B above the $45.0B guidance midpoint.",
+      "fact_ids": ["revenue:Q3 FY2027"]
+    },
+    {
+      "text": "MOCK: Data Center revenue added $6.0B of the $6.7B sequential increase.",
+      "fact_ids": ["data_center_revenue:Q3 FY2027", "revenue:Q3 FY2027"]
+    },
+    {
+      "text": "MOCK: Operating income rose 20.0% to $28.8B. EBITDA (computed) reached $29.5B.",
+      "fact_ids": ["operating_income:Q3 FY2027", "ebitda:Q3 FY2027"]
+    }
+  ]
+}
