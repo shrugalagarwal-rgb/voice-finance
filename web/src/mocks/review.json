@@ -1,413 +1,1118 @@
 {
-  "review_id": "mock-0001",
-  "company": "NVIDIA",
-  "q_base": "Q2 FY2027",
-  "q_actual": "Q3 FY2027",
-  "kpis": [
+  "review_id": "review-698908a421f2",
+  "company_id": "demo_co",
+  "company": "Demo Company",
+  "period": "Q3",
+  "compare_period": "Q2",
+  "currency": "CAD",
+  "status": "complete",
+  "headline": "Demo Company Q3 budget-versus-actual review. Expenses: actual CAD 398,000 vs budget CAD 350,000, variance CAD +48,000 (+13.71%). Revenue: actual CAD 560,000 vs budget CAD 580,000, variance CAD -20,000 (-3.45%). 4 material variances: Marketing Advertising CAD +40,000 (unfavourable); Sales Product Revenue CAD -32,000 (unfavourable); Engineering Cloud Hosting CAD +16,000 (unfavourable). Compared with Q2.",
+  "summary": {
+    "totals_basis": "expense",
+    "total_budget": 350000,
+    "total_actual": 398000,
+    "total_variance": 48000,
+    "total_variance_percent": 13.71,
+    "exceptions_count": 4,
+    "rows_count": 9,
+    "rows_excluded": 0,
+    "by_line_type": {
+      "expense": {
+        "budget": 350000,
+        "actual": 398000,
+        "variance": 48000,
+        "variance_percent": 13.71,
+        "prior_actual": 356000,
+        "actual_change": 42000,
+        "actual_change_percent": 11.8,
+        "rows_included": 7
+      },
+      "revenue": {
+        "budget": 580000,
+        "actual": 560000,
+        "variance": -20000,
+        "variance_percent": -3.45,
+        "prior_actual": 564000,
+        "actual_change": -4000,
+        "actual_change_percent": -0.71,
+        "rows_included": 2
+      }
+    }
+  },
+  "rules_applied": [
     {
-      "metric": "revenue",
-      "base": {
-        "metric": "revenue",
-        "value": "40000000000",
-        "unit": "USD",
-        "period": "Q2 FY2027",
-        "period_start": "2026-04-27",
-        "period_end": "2026-07-26",
-        "source": "xbrl",
-        "xbrl_tag": "Revenues",
-        "accn": "0000000000-26-000002",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
-        "formula": null,
-        "inputs": [],
-        "restated": false
-      },
-      "actual": {
-        "metric": "revenue",
-        "value": "46700000000",
-        "unit": "USD",
-        "period": "Q3 FY2027",
-        "period_start": "2026-07-27",
-        "period_end": "2026-10-25",
-        "source": "xbrl",
-        "xbrl_tag": "Revenues",
-        "accn": "0000000000-26-000003",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
-        "formula": null,
-        "inputs": [],
-        "restated": false
-      },
-      "abs_change": "6700000000",
-      "pct_change": "16.7500",
-      "material": true,
-      "direction": "up",
-      "driver_quote": "MOCK QUOTE: Data Center revenue grew on strong demand for our accelerated computing platform. (10-Q p. 00)"
+      "rule_id": "expense_variance_v1",
+      "name": "Expense budget variance",
+      "applies_to": "expense",
+      "formula": "actual - budget",
+      "variance_percent_formula": "(actual - budget) / budget * 100",
+      "unfavourable_when": "positive",
+      "materiality_amount": 10000,
+      "materiality_percent": 5.0,
+      "materiality_logic": "all"
     },
     {
-      "metric": "gross_margin_pct",
-      "base": {
-        "metric": "gross_margin_pct",
-        "value": "72.00000",
-        "unit": "pct",
-        "period": "Q2 FY2027",
-        "period_start": "2026-04-27",
-        "period_end": "2026-07-26",
-        "source": "manual",
-        "xbrl_tag": null,
-        "accn": "0000000000-26-000002",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
-        "formula": "GrossProfit / Revenues × 100",
-        "inputs": [
-          "gross_profit",
-          "revenue"
-        ],
-        "restated": false
-      },
-      "actual": {
-        "metric": "gross_margin_pct",
-        "value": "73.44754",
-        "unit": "pct",
-        "period": "Q3 FY2027",
-        "period_start": "2026-07-27",
-        "period_end": "2026-10-25",
-        "source": "manual",
-        "xbrl_tag": null,
-        "accn": "0000000000-26-000003",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
-        "formula": "GrossProfit / Revenues × 100",
-        "inputs": [
-          "gross_profit",
-          "revenue"
-        ],
-        "restated": false
-      },
-      "abs_change": "1.44754",
-      "pct_change": "2.0105",
-      "material": false,
-      "direction": "up",
-      "driver_quote": "MOCK QUOTE: Gross margin increased due to a favorable product mix. (10-Q p. 00)"
-    },
-    {
-      "metric": "operating_income",
-      "base": {
-        "metric": "operating_income",
-        "value": "24000000000",
-        "unit": "USD",
-        "period": "Q2 FY2027",
-        "period_start": "2026-04-27",
-        "period_end": "2026-07-26",
-        "source": "xbrl",
-        "xbrl_tag": "OperatingIncomeLoss",
-        "accn": "0000000000-26-000002",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
-        "formula": null,
-        "inputs": [],
-        "restated": false
-      },
-      "actual": {
-        "metric": "operating_income",
-        "value": "28800000000",
-        "unit": "USD",
-        "period": "Q3 FY2027",
-        "period_start": "2026-07-27",
-        "period_end": "2026-10-25",
-        "source": "xbrl",
-        "xbrl_tag": "OperatingIncomeLoss",
-        "accn": "0000000000-26-000003",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
-        "formula": null,
-        "inputs": [],
-        "restated": false
-      },
-      "abs_change": "4800000000",
-      "pct_change": "20.0000",
-      "material": true,
-      "direction": "up",
-      "driver_quote": null
-    },
-    {
-      "metric": "ebitda",
-      "base": {
-        "metric": "ebitda",
-        "value": "24600000000",
-        "unit": "USD",
-        "period": "Q2 FY2027",
-        "period_start": "2026-04-27",
-        "period_end": "2026-07-26",
-        "source": "manual",
-        "xbrl_tag": null,
-        "accn": "0000000000-26-000002",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
-        "formula": "OperatingIncomeLoss + D&A (6M YTD − 3M YTD)",
-        "inputs": [
-          "operating_income",
-          "d_and_a"
-        ],
-        "restated": false
-      },
-      "actual": {
-        "metric": "ebitda",
-        "value": "29500000000",
-        "unit": "USD",
-        "period": "Q3 FY2027",
-        "period_start": "2026-07-27",
-        "period_end": "2026-10-25",
-        "source": "manual",
-        "xbrl_tag": null,
-        "accn": "0000000000-26-000003",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
-        "formula": "OperatingIncomeLoss + D&A (9M YTD − 6M YTD)",
-        "inputs": [
-          "operating_income",
-          "d_and_a"
-        ],
-        "restated": false
-      },
-      "abs_change": "4900000000",
-      "pct_change": "19.9187",
-      "material": true,
-      "direction": "up",
-      "driver_quote": null
-    },
-    {
-      "metric": "net_income",
-      "base": {
-        "metric": "net_income",
-        "value": "20000000000",
-        "unit": "USD",
-        "period": "Q2 FY2027",
-        "period_start": "2026-04-27",
-        "period_end": "2026-07-26",
-        "source": "xbrl",
-        "xbrl_tag": "NetIncomeLoss",
-        "accn": "0000000000-26-000002",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
-        "formula": null,
-        "inputs": [],
-        "restated": false
-      },
-      "actual": {
-        "metric": "net_income",
-        "value": "24000000000",
-        "unit": "USD",
-        "period": "Q3 FY2027",
-        "period_start": "2026-07-27",
-        "period_end": "2026-10-25",
-        "source": "xbrl",
-        "xbrl_tag": "NetIncomeLoss",
-        "accn": "0000000000-26-000003",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
-        "formula": null,
-        "inputs": [],
-        "restated": false
-      },
-      "abs_change": "4000000000",
-      "pct_change": "20.0000",
-      "material": true,
-      "direction": "up",
-      "driver_quote": null
-    },
-    {
-      "metric": "eps_diluted",
-      "base": {
-        "metric": "eps_diluted",
-        "value": "0.80",
-        "unit": "USD/share",
-        "period": "Q2 FY2027",
-        "period_start": "2026-04-27",
-        "period_end": "2026-07-26",
-        "source": "xbrl",
-        "xbrl_tag": "EarningsPerShareDiluted",
-        "accn": "0000000000-26-000002",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
-        "formula": null,
-        "inputs": [],
-        "restated": false
-      },
-      "actual": {
-        "metric": "eps_diluted",
-        "value": "0.96",
-        "unit": "USD/share",
-        "period": "Q3 FY2027",
-        "period_start": "2026-07-27",
-        "period_end": "2026-10-25",
-        "source": "xbrl",
-        "xbrl_tag": "EarningsPerShareDiluted",
-        "accn": "0000000000-26-000003",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
-        "formula": null,
-        "inputs": [],
-        "restated": false
-      },
-      "abs_change": "0.16000",
-      "pct_change": "20.0000",
-      "material": true,
-      "direction": "up",
-      "driver_quote": null
+      "rule_id": "revenue_variance_v1",
+      "name": "Revenue budget variance",
+      "applies_to": "revenue",
+      "formula": "actual - budget",
+      "variance_percent_formula": "(actual - budget) / budget * 100",
+      "unfavourable_when": "negative",
+      "materiality_amount": 10000,
+      "materiality_percent": 5.0,
+      "materiality_logic": "all"
     }
   ],
-  "vs_guidance": [
+  "rows": [
     {
-      "metric": "revenue",
-      "base": {
-        "metric": "revenue",
-        "value": "45000000000",
-        "unit": "USD",
-        "period": "Q3 FY2027",
-        "period_start": "2026-07-27",
-        "period_end": "2026-10-25",
-        "source": "guidance",
-        "xbrl_tag": null,
-        "accn": null,
-        "filing_url": "https://example.com/MOCK-cfo-commentary",
-        "formula": "midpoint of range",
-        "inputs": [],
-        "restated": false
+      "row_key": "marketing|advertising",
+      "department": "Marketing",
+      "category": "Advertising",
+      "line_type": "expense",
+      "rule_id": "expense_variance_v1",
+      "budget": 100000,
+      "actual": 140000,
+      "variance": 40000,
+      "variance_percent": 40.0,
+      "favourability": "unfavourable",
+      "is_exception": true,
+      "exception_reason": "|variance| 40000 >= 10000 and |variance %| 40.00% >= 5%",
+      "status": "ok",
+      "source": {
+        "file": "sample_company_q2_q3.xlsx",
+        "sheet": "Q3 Actuals",
+        "row": 5,
+        "budget_cell": "C5",
+        "actual_cell": "D5"
       },
-      "actual": {
-        "metric": "revenue",
-        "value": "46700000000",
-        "unit": "USD",
-        "period": "Q3 FY2027",
-        "period_start": "2026-07-27",
-        "period_end": "2026-10-25",
-        "source": "xbrl",
-        "xbrl_tag": "Revenues",
-        "accn": "0000000000-26-000003",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
-        "formula": null,
-        "inputs": [],
-        "restated": false
+      "prior": {
+        "period": "Q2",
+        "status": "ok",
+        "budget": 100000,
+        "actual": 104000,
+        "variance": 4000,
+        "variance_percent": 4.0,
+        "actual_change": 36000,
+        "actual_change_percent": 34.62,
+        "source": {
+          "file": "sample_company_q2_q3.xlsx",
+          "sheet": "Q2 Actuals",
+          "row": 5,
+          "budget_cell": "C5",
+          "actual_cell": "D5"
+        }
       },
-      "abs_change": "1700000000",
-      "pct_change": "3.7778",
-      "material": true,
-      "direction": "up",
-      "driver_quote": null
+      "calculations": [
+        {
+          "metric": "variance",
+          "rule_id": "expense_variance_v1",
+          "formula": "actual - budget",
+          "inputs": {
+            "actual": 140000,
+            "budget": 100000
+          },
+          "expression": "140000 - 100000 = 40000",
+          "result": 40000,
+          "outcome": null
+        },
+        {
+          "metric": "variance_percent",
+          "rule_id": "expense_variance_v1",
+          "formula": "(actual - budget) / budget * 100",
+          "inputs": {
+            "actual": 140000,
+            "budget": 100000
+          },
+          "expression": "(140000 - 100000) / 100000 * 100 = 40.00%",
+          "result": 40,
+          "outcome": null
+        },
+        {
+          "metric": "favourability",
+          "rule_id": "expense_variance_v1",
+          "formula": "expense: unfavourable when variance is positive",
+          "inputs": {
+            "variance": 40000
+          },
+          "expression": "variance 40000 -> unfavourable",
+          "result": null,
+          "outcome": "unfavourable"
+        },
+        {
+          "metric": "materiality",
+          "rule_id": "expense_variance_v1",
+          "formula": "abs(variance) >= materiality_amount AND abs(variance_percent) >= materiality_percent",
+          "inputs": {
+            "variance": 40000,
+            "variance_percent": 40,
+            "materiality_amount": 10000,
+            "materiality_percent": 5
+          },
+          "expression": "|variance| 40000 >= 10000 and |variance %| 40.00% >= 5% -> material",
+          "result": null,
+          "outcome": "material"
+        },
+        {
+          "metric": "actual_change",
+          "rule_id": "period_change_v1",
+          "formula": "actual_Q3 - actual_Q2",
+          "inputs": {
+            "actual_Q3": 140000,
+            "actual_Q2": 104000
+          },
+          "expression": "140000 - 104000 = 36000",
+          "result": 36000,
+          "outcome": null
+        },
+        {
+          "metric": "actual_change_percent",
+          "rule_id": "period_change_v1",
+          "formula": "(actual_Q3 - actual_Q2) / actual_Q2 * 100",
+          "inputs": {
+            "actual_Q3": 140000,
+            "actual_Q2": 104000
+          },
+          "expression": "(140000 - 104000) / 104000 * 100 = 34.62%",
+          "result": 34.62,
+          "outcome": null
+        }
+      ],
+      "validation": []
     },
     {
-      "metric": "gross_margin_pct",
-      "base": {
-        "metric": "gross_margin_pct",
-        "value": "73.00000",
-        "unit": "pct",
-        "period": "Q3 FY2027",
-        "period_start": "2026-07-27",
-        "period_end": "2026-10-25",
-        "source": "guidance",
-        "xbrl_tag": null,
-        "accn": null,
-        "filing_url": "https://example.com/MOCK-cfo-commentary",
-        "formula": "midpoint of range",
-        "inputs": [],
-        "restated": false
+      "row_key": "marketing|events",
+      "department": "Marketing",
+      "category": "Events",
+      "line_type": "expense",
+      "rule_id": "expense_variance_v1",
+      "budget": 30000,
+      "actual": 28500,
+      "variance": -1500,
+      "variance_percent": -5.0,
+      "favourability": "favourable",
+      "is_exception": false,
+      "exception_reason": null,
+      "status": "ok",
+      "source": {
+        "file": "sample_company_q2_q3.xlsx",
+        "sheet": "Q3 Actuals",
+        "row": 6,
+        "budget_cell": "C6",
+        "actual_cell": "D6"
       },
-      "actual": {
-        "metric": "gross_margin_pct",
-        "value": "73.44754",
-        "unit": "pct",
-        "period": "Q3 FY2027",
-        "period_start": "2026-07-27",
-        "period_end": "2026-10-25",
-        "source": "manual",
-        "xbrl_tag": null,
-        "accn": "0000000000-26-000003",
-        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
-        "formula": "GrossProfit / Revenues × 100",
-        "inputs": [
-          "gross_profit",
-          "revenue"
-        ],
-        "restated": false
+      "prior": {
+        "period": "Q2",
+        "status": "ok",
+        "budget": 30000,
+        "actual": 31000,
+        "variance": 1000,
+        "variance_percent": 3.33,
+        "actual_change": -2500,
+        "actual_change_percent": -8.06,
+        "source": {
+          "file": "sample_company_q2_q3.xlsx",
+          "sheet": "Q2 Actuals",
+          "row": 6,
+          "budget_cell": "C6",
+          "actual_cell": "D6"
+        }
       },
-      "abs_change": "0.44754",
-      "pct_change": "0.6131",
-      "material": false,
-      "direction": "up",
-      "driver_quote": null
+      "calculations": [
+        {
+          "metric": "variance",
+          "rule_id": "expense_variance_v1",
+          "formula": "actual - budget",
+          "inputs": {
+            "actual": 28500,
+            "budget": 30000
+          },
+          "expression": "28500 - 30000 = -1500",
+          "result": -1500,
+          "outcome": null
+        },
+        {
+          "metric": "variance_percent",
+          "rule_id": "expense_variance_v1",
+          "formula": "(actual - budget) / budget * 100",
+          "inputs": {
+            "actual": 28500,
+            "budget": 30000
+          },
+          "expression": "(28500 - 30000) / 30000 * 100 = -5.00%",
+          "result": -5,
+          "outcome": null
+        },
+        {
+          "metric": "favourability",
+          "rule_id": "expense_variance_v1",
+          "formula": "expense: unfavourable when variance is positive",
+          "inputs": {
+            "variance": -1500
+          },
+          "expression": "variance -1500 -> favourable",
+          "result": null,
+          "outcome": "favourable"
+        },
+        {
+          "metric": "materiality",
+          "rule_id": "expense_variance_v1",
+          "formula": "abs(variance) >= materiality_amount AND abs(variance_percent) >= materiality_percent",
+          "inputs": {
+            "variance": -1500,
+            "variance_percent": -5,
+            "materiality_amount": 10000,
+            "materiality_percent": 5
+          },
+          "expression": "|variance| 1500 < 10000 and |variance %| 5.00% >= 5% -> not material",
+          "result": null,
+          "outcome": "not_material"
+        },
+        {
+          "metric": "actual_change",
+          "rule_id": "period_change_v1",
+          "formula": "actual_Q3 - actual_Q2",
+          "inputs": {
+            "actual_Q3": 28500,
+            "actual_Q2": 31000
+          },
+          "expression": "28500 - 31000 = -2500",
+          "result": -2500,
+          "outcome": null
+        },
+        {
+          "metric": "actual_change_percent",
+          "rule_id": "period_change_v1",
+          "formula": "(actual_Q3 - actual_Q2) / actual_Q2 * 100",
+          "inputs": {
+            "actual_Q3": 28500,
+            "actual_Q2": 31000
+          },
+          "expression": "(28500 - 31000) / 31000 * 100 = -8.06%",
+          "result": -8.06,
+          "outcome": null
+        }
+      ],
+      "validation": []
+    },
+    {
+      "row_key": "engineering|salaries",
+      "department": "Engineering",
+      "category": "Salaries",
+      "line_type": "expense",
+      "rule_id": "expense_variance_v1",
+      "budget": 120000,
+      "actual": 123000,
+      "variance": 3000,
+      "variance_percent": 2.5,
+      "favourability": "unfavourable",
+      "is_exception": false,
+      "exception_reason": null,
+      "status": "ok",
+      "source": {
+        "file": "sample_company_q2_q3.xlsx",
+        "sheet": "Q3 Actuals",
+        "row": 7,
+        "budget_cell": "C7",
+        "actual_cell": "D7"
+      },
+      "prior": {
+        "period": "Q2",
+        "status": "ok",
+        "budget": 120000,
+        "actual": 119000,
+        "variance": -1000,
+        "variance_percent": -0.83,
+        "actual_change": 4000,
+        "actual_change_percent": 3.36,
+        "source": {
+          "file": "sample_company_q2_q3.xlsx",
+          "sheet": "Q2 Actuals",
+          "row": 7,
+          "budget_cell": "C7",
+          "actual_cell": "D7"
+        }
+      },
+      "calculations": [
+        {
+          "metric": "variance",
+          "rule_id": "expense_variance_v1",
+          "formula": "actual - budget",
+          "inputs": {
+            "actual": 123000,
+            "budget": 120000
+          },
+          "expression": "123000 - 120000 = 3000",
+          "result": 3000,
+          "outcome": null
+        },
+        {
+          "metric": "variance_percent",
+          "rule_id": "expense_variance_v1",
+          "formula": "(actual - budget) / budget * 100",
+          "inputs": {
+            "actual": 123000,
+            "budget": 120000
+          },
+          "expression": "(123000 - 120000) / 120000 * 100 = 2.50%",
+          "result": 2.5,
+          "outcome": null
+        },
+        {
+          "metric": "favourability",
+          "rule_id": "expense_variance_v1",
+          "formula": "expense: unfavourable when variance is positive",
+          "inputs": {
+            "variance": 3000
+          },
+          "expression": "variance 3000 -> unfavourable",
+          "result": null,
+          "outcome": "unfavourable"
+        },
+        {
+          "metric": "materiality",
+          "rule_id": "expense_variance_v1",
+          "formula": "abs(variance) >= materiality_amount AND abs(variance_percent) >= materiality_percent",
+          "inputs": {
+            "variance": 3000,
+            "variance_percent": 2.5,
+            "materiality_amount": 10000,
+            "materiality_percent": 5
+          },
+          "expression": "|variance| 3000 < 10000 and |variance %| 2.50% < 5% -> not material",
+          "result": null,
+          "outcome": "not_material"
+        },
+        {
+          "metric": "actual_change",
+          "rule_id": "period_change_v1",
+          "formula": "actual_Q3 - actual_Q2",
+          "inputs": {
+            "actual_Q3": 123000,
+            "actual_Q2": 119000
+          },
+          "expression": "123000 - 119000 = 4000",
+          "result": 4000,
+          "outcome": null
+        },
+        {
+          "metric": "actual_change_percent",
+          "rule_id": "period_change_v1",
+          "formula": "(actual_Q3 - actual_Q2) / actual_Q2 * 100",
+          "inputs": {
+            "actual_Q3": 123000,
+            "actual_Q2": 119000
+          },
+          "expression": "(123000 - 119000) / 119000 * 100 = 3.36%",
+          "result": 3.36,
+          "outcome": null
+        }
+      ],
+      "validation": []
+    },
+    {
+      "row_key": "engineering|cloud hosting",
+      "department": "Engineering",
+      "category": "Cloud Hosting",
+      "line_type": "expense",
+      "rule_id": "expense_variance_v1",
+      "budget": 25000,
+      "actual": 41000,
+      "variance": 16000,
+      "variance_percent": 64.0,
+      "favourability": "unfavourable",
+      "is_exception": true,
+      "exception_reason": "|variance| 16000 >= 10000 and |variance %| 64.00% >= 5%",
+      "status": "ok",
+      "source": {
+        "file": "sample_company_q2_q3.xlsx",
+        "sheet": "Q3 Actuals",
+        "row": 8,
+        "budget_cell": "C8",
+        "actual_cell": "D8"
+      },
+      "prior": {
+        "period": "Q2",
+        "status": "ok",
+        "budget": 25000,
+        "actual": 27000,
+        "variance": 2000,
+        "variance_percent": 8.0,
+        "actual_change": 14000,
+        "actual_change_percent": 51.85,
+        "source": {
+          "file": "sample_company_q2_q3.xlsx",
+          "sheet": "Q2 Actuals",
+          "row": 8,
+          "budget_cell": "C8",
+          "actual_cell": "D8"
+        }
+      },
+      "calculations": [
+        {
+          "metric": "variance",
+          "rule_id": "expense_variance_v1",
+          "formula": "actual - budget",
+          "inputs": {
+            "actual": 41000,
+            "budget": 25000
+          },
+          "expression": "41000 - 25000 = 16000",
+          "result": 16000,
+          "outcome": null
+        },
+        {
+          "metric": "variance_percent",
+          "rule_id": "expense_variance_v1",
+          "formula": "(actual - budget) / budget * 100",
+          "inputs": {
+            "actual": 41000,
+            "budget": 25000
+          },
+          "expression": "(41000 - 25000) / 25000 * 100 = 64.00%",
+          "result": 64,
+          "outcome": null
+        },
+        {
+          "metric": "favourability",
+          "rule_id": "expense_variance_v1",
+          "formula": "expense: unfavourable when variance is positive",
+          "inputs": {
+            "variance": 16000
+          },
+          "expression": "variance 16000 -> unfavourable",
+          "result": null,
+          "outcome": "unfavourable"
+        },
+        {
+          "metric": "materiality",
+          "rule_id": "expense_variance_v1",
+          "formula": "abs(variance) >= materiality_amount AND abs(variance_percent) >= materiality_percent",
+          "inputs": {
+            "variance": 16000,
+            "variance_percent": 64,
+            "materiality_amount": 10000,
+            "materiality_percent": 5
+          },
+          "expression": "|variance| 16000 >= 10000 and |variance %| 64.00% >= 5% -> material",
+          "result": null,
+          "outcome": "material"
+        },
+        {
+          "metric": "actual_change",
+          "rule_id": "period_change_v1",
+          "formula": "actual_Q3 - actual_Q2",
+          "inputs": {
+            "actual_Q3": 41000,
+            "actual_Q2": 27000
+          },
+          "expression": "41000 - 27000 = 14000",
+          "result": 14000,
+          "outcome": null
+        },
+        {
+          "metric": "actual_change_percent",
+          "rule_id": "period_change_v1",
+          "formula": "(actual_Q3 - actual_Q2) / actual_Q2 * 100",
+          "inputs": {
+            "actual_Q3": 41000,
+            "actual_Q2": 27000
+          },
+          "expression": "(41000 - 27000) / 27000 * 100 = 51.85%",
+          "result": 51.85,
+          "outcome": null
+        }
+      ],
+      "validation": []
+    },
+    {
+      "row_key": "operations|rent",
+      "department": "Operations",
+      "category": "Rent",
+      "line_type": "expense",
+      "rule_id": "expense_variance_v1",
+      "budget": 40000,
+      "actual": 40000,
+      "variance": 0,
+      "variance_percent": 0.0,
+      "favourability": "on_budget",
+      "is_exception": false,
+      "exception_reason": null,
+      "status": "ok",
+      "source": {
+        "file": "sample_company_q2_q3.xlsx",
+        "sheet": "Q3 Actuals",
+        "row": 9,
+        "budget_cell": "C9",
+        "actual_cell": "D9"
+      },
+      "prior": {
+        "period": "Q2",
+        "status": "ok",
+        "budget": 40000,
+        "actual": 40000,
+        "variance": 0,
+        "variance_percent": 0.0,
+        "actual_change": 0,
+        "actual_change_percent": 0.0,
+        "source": {
+          "file": "sample_company_q2_q3.xlsx",
+          "sheet": "Q2 Actuals",
+          "row": 9,
+          "budget_cell": "C9",
+          "actual_cell": "D9"
+        }
+      },
+      "calculations": [
+        {
+          "metric": "variance",
+          "rule_id": "expense_variance_v1",
+          "formula": "actual - budget",
+          "inputs": {
+            "actual": 40000,
+            "budget": 40000
+          },
+          "expression": "40000 - 40000 = 0",
+          "result": 0,
+          "outcome": null
+        },
+        {
+          "metric": "variance_percent",
+          "rule_id": "expense_variance_v1",
+          "formula": "(actual - budget) / budget * 100",
+          "inputs": {
+            "actual": 40000,
+            "budget": 40000
+          },
+          "expression": "(40000 - 40000) / 40000 * 100 = 0.00%",
+          "result": 0,
+          "outcome": null
+        },
+        {
+          "metric": "favourability",
+          "rule_id": "expense_variance_v1",
+          "formula": "expense: unfavourable when variance is positive",
+          "inputs": {
+            "variance": 0
+          },
+          "expression": "variance 0 -> on_budget",
+          "result": null,
+          "outcome": "on_budget"
+        },
+        {
+          "metric": "materiality",
+          "rule_id": "expense_variance_v1",
+          "formula": "abs(variance) >= materiality_amount AND abs(variance_percent) >= materiality_percent",
+          "inputs": {
+            "variance": 0,
+            "variance_percent": 0,
+            "materiality_amount": 10000,
+            "materiality_percent": 5
+          },
+          "expression": "variance is 0 -> not material",
+          "result": null,
+          "outcome": "not_material"
+        },
+        {
+          "metric": "actual_change",
+          "rule_id": "period_change_v1",
+          "formula": "actual_Q3 - actual_Q2",
+          "inputs": {
+            "actual_Q3": 40000,
+            "actual_Q2": 40000
+          },
+          "expression": "40000 - 40000 = 0",
+          "result": 0,
+          "outcome": null
+        },
+        {
+          "metric": "actual_change_percent",
+          "rule_id": "period_change_v1",
+          "formula": "(actual_Q3 - actual_Q2) / actual_Q2 * 100",
+          "inputs": {
+            "actual_Q3": 40000,
+            "actual_Q2": 40000
+          },
+          "expression": "(40000 - 40000) / 40000 * 100 = 0.00%",
+          "result": 0,
+          "outcome": null
+        }
+      ],
+      "validation": []
+    },
+    {
+      "row_key": "operations|travel",
+      "department": "Operations",
+      "category": "Travel",
+      "line_type": "expense",
+      "rule_id": "expense_variance_v1",
+      "budget": 15000,
+      "actual": 9000,
+      "variance": -6000,
+      "variance_percent": -40.0,
+      "favourability": "favourable",
+      "is_exception": false,
+      "exception_reason": null,
+      "status": "ok",
+      "source": {
+        "file": "sample_company_q2_q3.xlsx",
+        "sheet": "Q3 Actuals",
+        "row": 10,
+        "budget_cell": "C10",
+        "actual_cell": "D10"
+      },
+      "prior": {
+        "period": "Q2",
+        "status": "ok",
+        "budget": 15000,
+        "actual": 14000,
+        "variance": -1000,
+        "variance_percent": -6.67,
+        "actual_change": -5000,
+        "actual_change_percent": -35.71,
+        "source": {
+          "file": "sample_company_q2_q3.xlsx",
+          "sheet": "Q2 Actuals",
+          "row": 10,
+          "budget_cell": "C10",
+          "actual_cell": "D10"
+        }
+      },
+      "calculations": [
+        {
+          "metric": "variance",
+          "rule_id": "expense_variance_v1",
+          "formula": "actual - budget",
+          "inputs": {
+            "actual": 9000,
+            "budget": 15000
+          },
+          "expression": "9000 - 15000 = -6000",
+          "result": -6000,
+          "outcome": null
+        },
+        {
+          "metric": "variance_percent",
+          "rule_id": "expense_variance_v1",
+          "formula": "(actual - budget) / budget * 100",
+          "inputs": {
+            "actual": 9000,
+            "budget": 15000
+          },
+          "expression": "(9000 - 15000) / 15000 * 100 = -40.00%",
+          "result": -40,
+          "outcome": null
+        },
+        {
+          "metric": "favourability",
+          "rule_id": "expense_variance_v1",
+          "formula": "expense: unfavourable when variance is positive",
+          "inputs": {
+            "variance": -6000
+          },
+          "expression": "variance -6000 -> favourable",
+          "result": null,
+          "outcome": "favourable"
+        },
+        {
+          "metric": "materiality",
+          "rule_id": "expense_variance_v1",
+          "formula": "abs(variance) >= materiality_amount AND abs(variance_percent) >= materiality_percent",
+          "inputs": {
+            "variance": -6000,
+            "variance_percent": -40,
+            "materiality_amount": 10000,
+            "materiality_percent": 5
+          },
+          "expression": "|variance| 6000 < 10000 and |variance %| 40.00% >= 5% -> not material",
+          "result": null,
+          "outcome": "not_material"
+        },
+        {
+          "metric": "actual_change",
+          "rule_id": "period_change_v1",
+          "formula": "actual_Q3 - actual_Q2",
+          "inputs": {
+            "actual_Q3": 9000,
+            "actual_Q2": 14000
+          },
+          "expression": "9000 - 14000 = -5000",
+          "result": -5000,
+          "outcome": null
+        },
+        {
+          "metric": "actual_change_percent",
+          "rule_id": "period_change_v1",
+          "formula": "(actual_Q3 - actual_Q2) / actual_Q2 * 100",
+          "inputs": {
+            "actual_Q3": 9000,
+            "actual_Q2": 14000
+          },
+          "expression": "(9000 - 14000) / 14000 * 100 = -35.71%",
+          "result": -35.71,
+          "outcome": null
+        }
+      ],
+      "validation": []
+    },
+    {
+      "row_key": "sales|commissions",
+      "department": "Sales",
+      "category": "Commissions",
+      "line_type": "expense",
+      "rule_id": "expense_variance_v1",
+      "budget": 20000,
+      "actual": 16500,
+      "variance": -3500,
+      "variance_percent": -17.5,
+      "favourability": "favourable",
+      "is_exception": false,
+      "exception_reason": null,
+      "status": "ok",
+      "source": {
+        "file": "sample_company_q2_q3.xlsx",
+        "sheet": "Q3 Actuals",
+        "row": 11,
+        "budget_cell": "C11",
+        "actual_cell": "D11"
+      },
+      "prior": {
+        "period": "Q2",
+        "status": "ok",
+        "budget": 20000,
+        "actual": 21000,
+        "variance": 1000,
+        "variance_percent": 5.0,
+        "actual_change": -4500,
+        "actual_change_percent": -21.43,
+        "source": {
+          "file": "sample_company_q2_q3.xlsx",
+          "sheet": "Q2 Actuals",
+          "row": 11,
+          "budget_cell": "C11",
+          "actual_cell": "D11"
+        }
+      },
+      "calculations": [
+        {
+          "metric": "variance",
+          "rule_id": "expense_variance_v1",
+          "formula": "actual - budget",
+          "inputs": {
+            "actual": 16500,
+            "budget": 20000
+          },
+          "expression": "16500 - 20000 = -3500",
+          "result": -3500,
+          "outcome": null
+        },
+        {
+          "metric": "variance_percent",
+          "rule_id": "expense_variance_v1",
+          "formula": "(actual - budget) / budget * 100",
+          "inputs": {
+            "actual": 16500,
+            "budget": 20000
+          },
+          "expression": "(16500 - 20000) / 20000 * 100 = -17.50%",
+          "result": -17.5,
+          "outcome": null
+        },
+        {
+          "metric": "favourability",
+          "rule_id": "expense_variance_v1",
+          "formula": "expense: unfavourable when variance is positive",
+          "inputs": {
+            "variance": -3500
+          },
+          "expression": "variance -3500 -> favourable",
+          "result": null,
+          "outcome": "favourable"
+        },
+        {
+          "metric": "materiality",
+          "rule_id": "expense_variance_v1",
+          "formula": "abs(variance) >= materiality_amount AND abs(variance_percent) >= materiality_percent",
+          "inputs": {
+            "variance": -3500,
+            "variance_percent": -17.5,
+            "materiality_amount": 10000,
+            "materiality_percent": 5
+          },
+          "expression": "|variance| 3500 < 10000 and |variance %| 17.50% >= 5% -> not material",
+          "result": null,
+          "outcome": "not_material"
+        },
+        {
+          "metric": "actual_change",
+          "rule_id": "period_change_v1",
+          "formula": "actual_Q3 - actual_Q2",
+          "inputs": {
+            "actual_Q3": 16500,
+            "actual_Q2": 21000
+          },
+          "expression": "16500 - 21000 = -4500",
+          "result": -4500,
+          "outcome": null
+        },
+        {
+          "metric": "actual_change_percent",
+          "rule_id": "period_change_v1",
+          "formula": "(actual_Q3 - actual_Q2) / actual_Q2 * 100",
+          "inputs": {
+            "actual_Q3": 16500,
+            "actual_Q2": 21000
+          },
+          "expression": "(16500 - 21000) / 21000 * 100 = -21.43%",
+          "result": -21.43,
+          "outcome": null
+        }
+      ],
+      "validation": []
+    },
+    {
+      "row_key": "sales|product revenue",
+      "department": "Sales",
+      "category": "Product Revenue",
+      "line_type": "revenue",
+      "rule_id": "revenue_variance_v1",
+      "budget": 500000,
+      "actual": 468000,
+      "variance": -32000,
+      "variance_percent": -6.4,
+      "favourability": "unfavourable",
+      "is_exception": true,
+      "exception_reason": "|variance| 32000 >= 10000 and |variance %| 6.40% >= 5%",
+      "status": "ok",
+      "source": {
+        "file": "sample_company_q2_q3.xlsx",
+        "sheet": "Q3 Actuals",
+        "row": 12,
+        "budget_cell": "C12",
+        "actual_cell": "D12"
+      },
+      "prior": {
+        "period": "Q2",
+        "status": "ok",
+        "budget": 480000,
+        "actual": 486000,
+        "variance": 6000,
+        "variance_percent": 1.25,
+        "actual_change": -18000,
+        "actual_change_percent": -3.7,
+        "source": {
+          "file": "sample_company_q2_q3.xlsx",
+          "sheet": "Q2 Actuals",
+          "row": 12,
+          "budget_cell": "C12",
+          "actual_cell": "D12"
+        }
+      },
+      "calculations": [
+        {
+          "metric": "variance",
+          "rule_id": "revenue_variance_v1",
+          "formula": "actual - budget",
+          "inputs": {
+            "actual": 468000,
+            "budget": 500000
+          },
+          "expression": "468000 - 500000 = -32000",
+          "result": -32000,
+          "outcome": null
+        },
+        {
+          "metric": "variance_percent",
+          "rule_id": "revenue_variance_v1",
+          "formula": "(actual - budget) / budget * 100",
+          "inputs": {
+            "actual": 468000,
+            "budget": 500000
+          },
+          "expression": "(468000 - 500000) / 500000 * 100 = -6.40%",
+          "result": -6.4,
+          "outcome": null
+        },
+        {
+          "metric": "favourability",
+          "rule_id": "revenue_variance_v1",
+          "formula": "revenue: unfavourable when variance is negative",
+          "inputs": {
+            "variance": -32000
+          },
+          "expression": "variance -32000 -> unfavourable",
+          "result": null,
+          "outcome": "unfavourable"
+        },
+        {
+          "metric": "materiality",
+          "rule_id": "revenue_variance_v1",
+          "formula": "abs(variance) >= materiality_amount AND abs(variance_percent) >= materiality_percent",
+          "inputs": {
+            "variance": -32000,
+            "variance_percent": -6.4,
+            "materiality_amount": 10000,
+            "materiality_percent": 5
+          },
+          "expression": "|variance| 32000 >= 10000 and |variance %| 6.40% >= 5% -> material",
+          "result": null,
+          "outcome": "material"
+        },
+        {
+          "metric": "actual_change",
+          "rule_id": "period_change_v1",
+          "formula": "actual_Q3 - actual_Q2",
+          "inputs": {
+            "actual_Q3": 468000,
+            "actual_Q2": 486000
+          },
+          "expression": "468000 - 486000 = -18000",
+          "result": -18000,
+          "outcome": null
+        },
+        {
+          "metric": "actual_change_percent",
+          "rule_id": "period_change_v1",
+          "formula": "(actual_Q3 - actual_Q2) / actual_Q2 * 100",
+          "inputs": {
+            "actual_Q3": 468000,
+            "actual_Q2": 486000
+          },
+          "expression": "(468000 - 486000) / 486000 * 100 = -3.70%",
+          "result": -3.7,
+          "outcome": null
+        }
+      ],
+      "validation": []
+    },
+    {
+      "row_key": "sales|services revenue",
+      "department": "Sales",
+      "category": "Services Revenue",
+      "line_type": "revenue",
+      "rule_id": "revenue_variance_v1",
+      "budget": 80000,
+      "actual": 92000,
+      "variance": 12000,
+      "variance_percent": 15.0,
+      "favourability": "favourable",
+      "is_exception": true,
+      "exception_reason": "|variance| 12000 >= 10000 and |variance %| 15.00% >= 5%",
+      "status": "ok",
+      "source": {
+        "file": "sample_company_q2_q3.xlsx",
+        "sheet": "Q3 Actuals",
+        "row": 13,
+        "budget_cell": "C13",
+        "actual_cell": "D13"
+      },
+      "prior": {
+        "period": "Q2",
+        "status": "ok",
+        "budget": 75000,
+        "actual": 78000,
+        "variance": 3000,
+        "variance_percent": 4.0,
+        "actual_change": 14000,
+        "actual_change_percent": 17.95,
+        "source": {
+          "file": "sample_company_q2_q3.xlsx",
+          "sheet": "Q2 Actuals",
+          "row": 13,
+          "budget_cell": "C13",
+          "actual_cell": "D13"
+        }
+      },
+      "calculations": [
+        {
+          "metric": "variance",
+          "rule_id": "revenue_variance_v1",
+          "formula": "actual - budget",
+          "inputs": {
+            "actual": 92000,
+            "budget": 80000
+          },
+          "expression": "92000 - 80000 = 12000",
+          "result": 12000,
+          "outcome": null
+        },
+        {
+          "metric": "variance_percent",
+          "rule_id": "revenue_variance_v1",
+          "formula": "(actual - budget) / budget * 100",
+          "inputs": {
+            "actual": 92000,
+            "budget": 80000
+          },
+          "expression": "(92000 - 80000) / 80000 * 100 = 15.00%",
+          "result": 15,
+          "outcome": null
+        },
+        {
+          "metric": "favourability",
+          "rule_id": "revenue_variance_v1",
+          "formula": "revenue: unfavourable when variance is negative",
+          "inputs": {
+            "variance": 12000
+          },
+          "expression": "variance 12000 -> favourable",
+          "result": null,
+          "outcome": "favourable"
+        },
+        {
+          "metric": "materiality",
+          "rule_id": "revenue_variance_v1",
+          "formula": "abs(variance) >= materiality_amount AND abs(variance_percent) >= materiality_percent",
+          "inputs": {
+            "variance": 12000,
+            "variance_percent": 15,
+            "materiality_amount": 10000,
+            "materiality_percent": 5
+          },
+          "expression": "|variance| 12000 >= 10000 and |variance %| 15.00% >= 5% -> material",
+          "result": null,
+          "outcome": "material"
+        },
+        {
+          "metric": "actual_change",
+          "rule_id": "period_change_v1",
+          "formula": "actual_Q3 - actual_Q2",
+          "inputs": {
+            "actual_Q3": 92000,
+            "actual_Q2": 78000
+          },
+          "expression": "92000 - 78000 = 14000",
+          "result": 14000,
+          "outcome": null
+        },
+        {
+          "metric": "actual_change_percent",
+          "rule_id": "period_change_v1",
+          "formula": "(actual_Q3 - actual_Q2) / actual_Q2 * 100",
+          "inputs": {
+            "actual_Q3": 92000,
+            "actual_Q2": 78000
+          },
+          "expression": "(92000 - 78000) / 78000 * 100 = 17.95%",
+          "result": 17.95,
+          "outcome": null
+        }
+      ],
+      "validation": []
     }
   ],
-  "bridge": [
-    {
-      "label": "Q2 FY2027",
-      "value": "40000000000",
-      "kind": "total"
-    },
-    {
-      "label": "Data Center",
-      "value": "6000000000",
-      "kind": "delta"
-    },
-    {
-      "label": "Gaming",
-      "value": "500000000",
-      "kind": "delta"
-    },
-    {
-      "label": "Pro Visualization",
-      "value": "200000000",
-      "kind": "delta"
-    },
-    {
-      "label": "Automotive",
-      "value": "-100000000",
-      "kind": "delta"
-    },
-    {
-      "label": "Other",
-      "value": "100000000",
-      "kind": "delta"
-    },
-    {
-      "label": "Q3 FY2027",
-      "value": "46700000000",
-      "kind": "total"
-    }
+  "exceptions": [
+    "marketing|advertising",
+    "sales|product revenue",
+    "engineering|cloud hosting",
+    "sales|services revenue"
   ],
-  "tieouts": [
-    {
-      "name": "Revenue − COGS = Gross profit",
-      "lhs": "34300000000",
-      "rhs": "34300000000",
-      "diff": "0",
-      "passed": true,
-      "tolerance": "1000000"
-    },
-    {
-      "name": "R&D + SG&A = Total opex",
-      "lhs": "5500000000",
-      "rhs": "5500000000",
-      "diff": "0",
-      "passed": true,
-      "tolerance": "1000000"
-    },
-    {
-      "name": "Gross profit − Opex = Operating income",
-      "lhs": "28800000000",
-      "rhs": "28800000000",
-      "diff": "0",
-      "passed": true,
-      "tolerance": "1000000"
-    },
-    {
-      "name": "Σ segment revenue = Total revenue",
-      "lhs": "46700000000",
-      "rhs": "46700000000",
-      "diff": "0",
-      "passed": true,
-      "tolerance": "1000000"
-    },
-    {
-      "name": "Q3 YTD − H1 YTD = Q3 (D&A)",
-      "lhs": "700000000",
-      "rhs": "700000000",
-      "diff": "0",
-      "passed": true,
-      "tolerance": "1000000"
-    }
-  ],
-  "flags": [
-    "MOCK DATA: all numbers are fake",
-    "Guidance transcribed by hand"
-  ],
-  "spoken_summary": "Revenue up 16.8% to $46.7B, beat guidance by $1.7B. All five checks pass."
+  "warnings": [],
+  "inputs": {
+    "workbook_file": "sample_company_q2_q3.xlsx",
+    "workbook_sha256": "c795fdc894b30ac40c566b05b9e2f0069b58b70ad6e9e7661250135de0fc002a",
+    "rules_file": "company_rules.json",
+    "rules_sha256": "87d0e01ccf8073f4810351e068c94244825280bb88f347e7c9646c051511e4a4",
+    "rules_version": "2026-11-28.1",
+    "engine_version": "0.1.0"
+  }
 }

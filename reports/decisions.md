@@ -29,3 +29,11 @@
 - Excel / `demo_co` labels (§4b, P1, "cut first if behind") are not scheduled: the backend has to ship it first.
 - **T10 rework after review:** the first version replayed `event` from each snapshot and de-duplicated by key. Codex found 3 P1 stale-data bugs: a restart left the old review on screen, a skipped poll put details next to the wrong review, and a poll still in flight undid a reset or a click. The fix makes the snapshot the source of truth (reconcile review/report/drawer to it). `event` now only drives transient UI: Working, toasts. Requests that were in flight during a local action are dropped, and a user-closed drawer stays closed at that seq.
 - **Accepted T10 deviations:** Offline shows after 2 failed polls (about 1–2 s); 3 s request timeout.
+
+## 2026-11-28: T12, headline demo switched to the engine's budget-vs-actual review
+- User decision. Order: T12, then T11 (flow, mapped to the new layout), then only the cheapest T09 leftovers. T09 itself was finished and pushed first (68538ba).
+- `types.ts` rewritten by the manager to mirror `engine/models.py`. Mocks = the real engine samples (`data/samples/*`, copied verbatim).
+- **One UI aggregation allowed:** waterfall department bars = Σ row variances per department (the engine has no `by_department`). Summed in integer cents, with a hard reconciliation guard against `summary.total_variance`: on mismatch, no bars and a message. **Backend follow-up:** add `summary.by_department` so the UI does zero arithmetic.
+- Currency always from `review.currency`, shown as an ISO code (`CAD 398,000`), matching the engine's headline wording.
+- Label-in-name (WCAG 2.5.3, Lighthouse) moved into T12 because T12 rewrites the flagged KPI/waterfall components.
+- **Assumed API** (no `docs/build_plan.md` in the repo): `POST /api/review {company:'demo_co', base:'Q2', actual:'Q3'}`, `POST /api/details {review_id, row_key}`, `EngineError {code, message, details}` (`*_not_found` → refusal). `/api/state.drawer_metric` holds a row_key. Backend must confirm.

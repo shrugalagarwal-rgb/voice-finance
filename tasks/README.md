@@ -1,5 +1,7 @@
 # Task rules (read before any Txx.md)
 
+> **2026-11-28 decision:** the headline demo is now the engine's budget-vs-actual review (`demo_co`, CAD). `tasks/T12.md` overrides the NVIDIA-specific parts below (metric ids, format helpers, guidance). Types mirror `engine/models.py`.
+
 App lives in `web/`. Spec: HANDOFF.md §11–14. Shared types: `web/src/lib/types.ts` (do not edit; it mirrors the backend contract).
 
 ## Ownership
