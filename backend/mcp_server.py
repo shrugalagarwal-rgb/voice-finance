@@ -26,8 +26,15 @@ def _err(r: httpx.Response) -> str:
 def run_budget_variance_review(period: str = "Q3", compare_period: str = "Q2", company_id: str = "demo_co") -> str:
     """Run the company's budget-versus-actual review for a quarter. Python compares actual spending
     with budget, applies the company's approved variance rules and materiality thresholds, and flags
-    material variances. Results also appear on the Voice Finance dashboard. Use for requests like
-    'run our Q3 budget review' or 'compare Q3 with Q2'."""
+    material variances. Results also appear on the Voice Finance dashboard.
+
+    period: the quarter being reviewed, for example "Q3".
+    compare_period: the earlier quarter to compare against, for example "Q2". It must differ from period.
+
+    "Run the Q3 review and compare it with Q2" means period="Q3" and compare_period="Q2".
+    "Run our Q3 budget review" means period="Q3" (compare_period stays "Q2").
+    If period and compare_period come out the same, the latest quarter is reviewed against the one before it."""
+    same = period.strip().upper() == compare_period.strip().upper()
     try:
         r = httpx.post(f"{API}/api/review", timeout=15,
                        json={"company_id": company_id, "period": period, "compare_period": compare_period})
@@ -36,7 +43,11 @@ def run_budget_variance_review(period: str = "Q3", compare_period: str = "Q2", c
     if r.status_code != 200:
         return f"Review not run: {_err(r)}"
     rv = r.json()
-    return (f"{rv['headline']}\nReview id {rv['review_id']}. The full table is on the dashboard. "
+    note = ""
+    if same:  # the API swapped in the latest quarter vs the one before; say so instead of hiding it
+        note = (f"Both quarters were {period.strip().upper()}, so I reviewed the latest quarter, "
+                f"{rv['period']}, against {rv['compare_period']}.\n")
+    return (f"{note}{rv['headline']}\nReview id {rv['review_id']}. The full table is on the dashboard. "
             "All numbers were calculated in code; read them as given and do not recalculate them.")
 
 

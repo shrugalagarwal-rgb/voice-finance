@@ -19,6 +19,7 @@ from pydantic import BaseModel  # noqa: E402
 
 import engine  # noqa: E402
 from engine import EngineError  # noqa: E402
+from engine.workbook_reader import read_workbook  # noqa: E402  (only to list a workbook's quarters)
 
 app = FastAPI(title="Voice Finance API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -65,9 +66,36 @@ def workbooks(company_id: str = "demo_co") -> list[str]:
     return list(engine.WORKBOOKS.get(company_id, {}))
 
 
+def _latest_pair(company_id: str, workbook: str | None) -> tuple[str, str] | None:
+    """The workbook's latest quarter and the one before it, e.g. ("Q3", "Q2"). None if unknown or
+    fewer than two quarters, so the caller falls back to the engine's own error."""
+    path = _workbook_path(company_id, workbook)
+    if path is None:
+        return None
+    try:
+        periods = sorted(read_workbook(path, []).available_periods)
+    except EngineError:
+        return None
+    return (periods[-1], periods[-2]) if len(periods) >= 2 else None
+
+
+def _workbook_path(company_id: str, workbook: str | None):
+    """Same choice as engine.run_review: a named demo workbook, else the company's default."""
+    if workbook is not None:
+        return engine.WORKBOOKS.get(company_id, {}).get(workbook)
+    return engine.COMPANIES.get(company_id, {}).get("workbook")
+
+
 @app.post("/api/review")
 def create_review(req: ReviewRequest):
-    review = engine.run_review(req.company_id, req.period, req.compare_period, workbook=req.workbook)
+    period, compare = req.period, req.compare_period
+    if compare and str(period).strip().upper() == str(compare).strip().upper():
+        # Voice sometimes sends period == compare_period (e.g. Q2 vs Q2). Treat it as a mistake and
+        # review the latest quarter against the one before it; the engine would reject it otherwise.
+        pair = _latest_pair(req.company_id, req.workbook)
+        if pair:
+            period, compare = pair
+    review = engine.run_review(req.company_id, period, compare, workbook=req.workbook)
     REVIEWS[review.review_id] = review
     STATE.update(latest=review.review_id, drawer_metric=None, details=None)
     body = review.model_dump(mode="json")

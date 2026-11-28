@@ -50,6 +50,15 @@ def test_latest_details_and_state():
     assert st["drawer_metric"] == "marketing|advertising" and st["review"]["review_id"] == rv["review_id"]
 
 
+def test_same_period_and_compare_runs_latest_vs_previous():
+    r = client.post("/api/review", json={**Q3_VS_Q2, "period": "Q2", "compare_period": "Q2"})
+    assert r.status_code == 200
+    rv = r.json()
+    assert (rv["period"], rv["compare_period"]) == ("Q3", "Q2")
+    expected = run_review("demo_co", "Q3", "Q2").model_dump(mode="json")
+    assert {k: v for k, v in rv.items() if k != "review_id"} == {k: v for k, v in expected.items() if k != "review_id"}
+
+
 def test_details_fuzzy_voice_phrases():
     client.post("/api/review", json=Q3_VS_Q2)
     for params in (
@@ -78,7 +87,7 @@ def test_trace():
 def test_errors_are_engine_errors():
     r = client.post("/api/review", json={**Q3_VS_Q2, "period": "Q4"})
     assert r.status_code == 404 and r.json()["code"] == "period_not_found" and r.json()["message"]
-    assert client.post("/api/review", json={**Q3_VS_Q2, "compare_period": "Q3"}).status_code == 422
+    assert client.post("/api/review", json={**Q3_VS_Q2, "period": "Q5"}).status_code == 422  # same-quarter pairs are auto-corrected now
     assert client.post("/api/review", json={**Q3_VS_Q2, "workbook": "nope"}).status_code == 422
     client.post("/api/review", json=Q3_VS_Q2)
     r = client.get("/api/review/latest/details", params={"department": "Legal", "category": "x"})
