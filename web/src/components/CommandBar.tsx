@@ -69,9 +69,9 @@ export function CommandBar() {
             <>
               <p className="flex min-w-0 items-center gap-1.5 text-sm text-fg">
                 <Check aria-hidden className="size-4 shrink-0 text-up" />
-                <span className="truncate">{lastUtterance ? `“${lastUtterance}”` : (review?.spoken_summary ?? 'Ready')}</span>
+                <span className="truncate">{lastUtterance ? `“${lastUtterance}”` : (review?.headline ?? 'Ready')}</span>
               </p>
-              {lastUtterance && review && <p className="truncate text-xs text-fg-muted">{review.spoken_summary}</p>}
+              {lastUtterance && review && <p className="truncate text-xs text-fg-muted">{review.headline}</p>}
             </>
           )}
           {status === 'error' && (

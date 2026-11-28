@@ -31,7 +31,7 @@ const describe = (actions: Action[]): string =>
 
 const review = { review_id: 'r1' } as Review
 const review2 = { review_id: 'r2' } as Review
-const details = { variance: { metric: 'data_center_revenue' } } as Details
+const details = { row: { row_key: 'marketing|advertising' } } as unknown as Details
 const report = { markdown: '', bullets: [{ text: 'Revenue up', fact_ids: [] }] } as Report
 const refusal: Refusal = { metric: 'eps_diluted', message: 'no XBRL mapping' }
 
@@ -60,12 +60,12 @@ check('first snapshot seq', d.next.seq, 5)
 check('empty first snapshot clears', describe(decide(fresh, snap(5, null), cur()).actions), 'reconcile(clear)')
 
 // Restart with review=null clears review, report and drawer (the snapshot carries none of them).
-d = decide({ seq: 9, pending: null }, snap(2, null), cur({ review, report, drawerMetric: 'data_center_revenue', details }))
+d = decide({ seq: 9, pending: null }, snap(2, null), cur({ review, report, drawerMetric: 'marketing|advertising', details }))
 check('restart clears review, report and drawer', describe(d.actions), 'reconcile(clear)')
 check('restart resets seq', d.next.seq, 2)
 
 // Skipped poll: one snapshot holds review and drawer. The store applies review, then drawer.
-d = decide(at(5), snap(6, null, { review, details, drawer_metric: 'data_center_revenue' }), cur())
+d = decide(at(5), snap(6, null, { review, details, drawer_metric: 'marketing|advertising' }), cur())
 check('skipped poll reconciles review then drawer', describe(d.actions), 'reconcile review drawer')
 check('skipped poll is not delayed', d.next.pending, null)
 
@@ -85,7 +85,7 @@ check(
 check(
   'click already applied the result: no Working',
   describe(
-    decide(at(5), snap(6, { type: 'details.open', payload: details }, { review, details, drawer_metric: 'data_center_revenue' }), cur({ review, details, drawerMetric: 'data_center_revenue' })).actions,
+    decide(at(5), snap(6, { type: 'details.open', payload: details }, { review, details, drawer_metric: 'marketing|advertising' }), cur({ review, details, drawerMetric: 'marketing|advertising' })).actions,
   ),
   '',
 )
@@ -133,12 +133,12 @@ check('newer non-details event does not reopen', drawerAllowed(snap(7, null, { d
 check('restart reopens', drawerAllowed(snap(2, null, { drawer_metric: 'x' }), dismissed, true), true)
 check(
   'dismissed drawer, same state: no flash',
-  describe(decide(at(6), snap(7, { type: 'review.ready', payload: review }, { review, drawer_metric: 'data_center_revenue', details }), dismissed).actions),
+  describe(decide(at(6), snap(7, { type: 'review.ready', payload: review }, { review, drawer_metric: 'marketing|advertising', details }), dismissed).actions),
   '',
 )
 check(
   'dismissed drawer, newer details.open: flashed then reconciled',
-  describe(decide(at(6), snap(7, { type: 'details.open', payload: details }, { review, drawer_metric: 'data_center_revenue', details }), dismissed).actions),
+  describe(decide(at(6), snap(7, { type: 'details.open', payload: details }, { review, drawer_metric: 'marketing|advertising', details }), dismissed).actions),
   'listening:get_variance_details, hold',
 )
 

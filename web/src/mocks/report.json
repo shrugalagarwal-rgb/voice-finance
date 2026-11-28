@@ -1,17 +1,17 @@
 {
-  "markdown": "# Variance review: NVIDIA, Q3 FY2027 vs Q2 FY2027\n\n*MOCK DATA: all numbers and quotes below are fake.*\n\n- Revenue rose 16.8% to $46.7B, $1.7B above the $45.0B guidance midpoint. (revenue:Q3 FY2027)\n- Data Center revenue added $6.0B of the $6.7B sequential increase. (data_center_revenue:Q3 FY2027, revenue:Q3 FY2027)\n- Operating income rose 20.0% to $28.8B. EBITDA (computed) reached $29.5B. (operating_income:Q3 FY2027, ebitda:Q3 FY2027)\n",
+  "markdown": "# Budget vs actual review: Demo Company, Q3 vs Q2\n\n*MOCK DATA: wording is mock; every number is copied from the engine's review.*\n\n- MOCK: Expenses were CAD 398,000 against a CAD 350,000 budget, a variance of CAD +48,000 (+13.71%). (summary:expense)\n- MOCK: Marketing Advertising was CAD +40,000 (+40.00%) over budget, unfavourable and material. (marketing|advertising)\n- MOCK: Product Revenue was CAD -32,000 (-6.40%) under budget, unfavourable; Services Revenue was CAD +12,000 (+15.00%) over. (sales|product revenue, sales|services revenue)\n",
   "bullets": [
     {
-      "text": "MOCK: Revenue rose 16.8% to $46.7B, $1.7B above the $45.0B guidance midpoint.",
-      "fact_ids": ["revenue:Q3 FY2027"]
+      "text": "MOCK: Expenses were CAD 398,000 against a CAD 350,000 budget, a variance of CAD +48,000 (+13.71%).",
+      "fact_ids": ["summary:expense"]
     },
     {
-      "text": "MOCK: Data Center revenue added $6.0B of the $6.7B sequential increase.",
-      "fact_ids": ["data_center_revenue:Q3 FY2027", "revenue:Q3 FY2027"]
+      "text": "MOCK: Marketing Advertising was CAD +40,000 (+40.00%) over budget, unfavourable and material.",
+      "fact_ids": ["marketing|advertising"]
     },
     {
-      "text": "MOCK: Operating income rose 20.0% to $28.8B. EBITDA (computed) reached $29.5B.",
-      "fact_ids": ["operating_income:Q3 FY2027", "ebitda:Q3 FY2027"]
+      "text": "MOCK: Product Revenue was CAD -32,000 (-6.40%) under budget, unfavourable; Services Revenue was CAD +12,000 (+15.00%) over.",
+      "fact_ids": ["sales|product revenue", "sales|services revenue"]
     }
   ]
 }

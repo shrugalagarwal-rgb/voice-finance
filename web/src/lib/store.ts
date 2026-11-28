@@ -128,11 +128,11 @@ export const useStore = create<Store>()((set) => ({
         return
       case 'details.open': {
         const p = payload as EventMap['details.open']
-        if (!accepts(p.variance.metric)) return
+        if (!accepts(p.row.row_key)) return
         set({
           details: p,
-          drawerMetric: p.variance.metric,
-          selectedMetric: p.variance.metric,
+          drawerMetric: p.row.row_key,
+          selectedMetric: p.row.row_key,
           detailsLoading: false,
           drawerRefusal: null,
           status: 'ready',
@@ -155,7 +155,7 @@ export const useStore = create<Store>()((set) => ({
       case 'refusal': {
         const p = payload as EventMap['refusal']
         set((s) => ({
-          toasts: pushToast(s.toasts, 'refusal', `Not in filing: ${p.message}`),
+          toasts: pushToast(s.toasts, 'refusal', `Not in the workbook: ${p.message}`),
           ...(s.detailsLoading && s.drawerMetric === p.metric && accepts(p.metric)
             ? { drawerRefusal: p, detailsLoading: false }
             : {}),

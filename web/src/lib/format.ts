@@ -1,106 +1,61 @@
 // Pure formatting helpers. No React, no "@/" imports, so format.check.ts runs under plain Node.
-import type { Unit, Variance } from './types.ts'
+// The engine does all arithmetic; these only format what it sent (money in cents, percents in percent units).
+import type { Favourability, RuleApplied, ReviewRow } from './types.ts'
 
 const MINUS = '−'
 
-export function toNum(v: string | number): number {
-  return typeof v === 'number' ? v : Number(v)
+// Zero (after rounding) is never signed. The sign sits after the code ("CAD −20,000"), U+2212 not ASCII hyphen.
+export function money(v: number, currency: string, opts: { signed?: boolean } = {}): string {
+  const cents = Math.round(v * 100)
+  const abs = new Intl.NumberFormat('en-CA', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'code',
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
+    .format(Math.abs(cents) / 100)
+    .replace(/ /g, ' ')
+  const sign = cents < 0 ? MINUS : cents > 0 && opts.signed ? '+' : ''
+  const at = abs.indexOf(' ') + 1
+  return abs.slice(0, at) + sign + abs.slice(at)
 }
 
-// Sign is decided after rounding: a value that displays as zero is never signed.
-function sign(body: string, n: number, signed: boolean): string {
-  if (Number(body.replace(/[^\d.]/g, '')) === 0) return body
-  if (n < 0) return MINUS + body
-  return signed ? '+' + body : body
-}
-
-export function money(v: string | number, opts: { signed?: boolean } = {}): string {
-  const n = toNum(v)
-  const a = Math.abs(n)
-  const m = Math.round(a / 1e6)
-  // shortcut: the zero case is special-cased to match the spec's "$0.0B" example
-  const body = m === 0 ? '$0.0B' : m >= 1000 ? `$${(a / 1e9).toFixed(1)}B` : `$${m}M`
-  return sign(body, n, opts.signed ?? false)
-}
-
-export function bn(v: string | number, signed = true): string {
-  const n = toNum(v)
-  return sign((Math.abs(n) / 1e9).toFixed(1), n, signed)
-}
-
-export function pct(v: string | number): string {
-  const n = toNum(v)
-  return sign(`${Math.abs(n).toFixed(1)}%`, n, false)
-}
-
-export function fmtPct(v: string | null, signed = true): string {
+// The engine gives percents as-is (2 dp), so the text is not re-rounded.
+export function pct(v: number | null, opts: { signed?: boolean } = {}): string {
   if (v === null) return '—'
-  const n = toNum(v)
-  return sign(`${Math.abs(n).toFixed(1)}%`, n, signed)
+  const body = `${Math.abs(v).toFixed(2)}%`
+  if (Number(body.slice(0, -1)) === 0) return body
+  if (v < 0) return MINUS + body
+  return opts.signed ? '+' + body : body
 }
 
-export function pts(v: string | number): string {
-  const n = toNum(v)
-  return sign(`${Math.abs(n).toFixed(1)} pts`, n, true)
+export function arrow(v: number | null): string {
+  if (v === null || v === 0) return '–'
+  return v > 0 ? '▲' : '▼'
 }
 
-export function perShare(v: string | number, signed = false): string {
-  const n = toNum(v)
-  return sign(`$${Math.abs(n).toFixed(2)}`, n, signed)
-}
-
-export function fmtValue(value: string | number, unit: Unit): string {
-  switch (unit) {
-    case 'USD':
-      return money(value)
-    case 'pct':
-      return pct(value)
-    case 'USD/share':
-      return perShare(value)
+export function favLabel(f: Favourability | null): string {
+  switch (f) {
+    case 'favourable':
+      return 'Favourable'
+    case 'unfavourable':
+      return 'Unfavourable'
+    case 'on_budget':
+      return 'On budget'
+    case null:
+      return '—'
   }
 }
 
-// abs_change is in the unit of the actual fact: USD -> money, pct -> margin points, USD/share -> per share.
-export function fmtChange(v: Variance): string {
-  switch (v.actual.unit) {
-    case 'USD':
-      return money(v.abs_change, { signed: true })
-    case 'pct':
-      return pts(v.abs_change)
-    case 'USD/share':
-      return perShare(v.abs_change, true)
-  }
+// "Marketing · Advertising". Falls back to the row_key when a row has no department or category.
+export function rowLabel(row: Pick<ReviewRow, 'row_key' | 'department' | 'category'>): string {
+  const parts = [row.department, row.category].filter((p): p is string => !!p)
+  return parts.length > 0 ? parts.join(' · ') : row.row_key
 }
 
-export function arrow(direction: Variance['direction']): string {
-  switch (direction) {
-    case 'up':
-      return '▲'
-    case 'down':
-      return '▼'
-    case 'flat':
-      return '–'
-  }
-}
-
-const LABELS: Partial<Record<string, string>> = {
-  revenue: 'Revenue',
-  gross_margin_pct: 'Gross margin',
-  operating_income: 'Operating income',
-  ebitda: 'EBITDA (computed)',
-  net_income: 'Net income',
-  eps_diluted: 'Diluted EPS',
-  data_center_revenue: 'Data Center revenue',
-}
-
-export function metricLabel(id: string): string {
-  const known = LABELS[id]
-  if (known !== undefined) return known
-  const s = id.replace(/_/g, ' ')
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
-// 'Data Center' -> 'data_center_revenue'
-export function segmentMetric(label: string): string {
-  return `${(label.toLowerCase().match(/[a-z0-9]+/g) ?? []).join('_')}_revenue`
+// "|variance| ≥ CAD 10,000 AND ≥ 5%". The rule has no currency, so the review's currency is passed in.
+export function ruleLine(rule: RuleApplied, currency: string): string {
+  const join = rule.materiality_logic === 'any' ? ' OR ' : ' AND '
+  return `|variance| ≥ ${money(rule.materiality_amount, currency)}${join}≥ ${rule.materiality_percent}%`
 }

@@ -1,22 +1,35 @@
 import { beginLocal, currentEpoch, endLocal, retryByTool, useStore } from './store'
 import { isMock } from './poll'
-import { mockDetails, type NotInFiling } from '../mocks/details'
+import { mockDetails } from '../mocks/details'
 import review from '../mocks/review.json'
 import report from '../mocks/report.json'
 import type { Details, Report, Review } from './types'
 
 const BASE = '/api'
 const MOCK_DELAY_MS = 400
+const MOCK_REVIEW = review as unknown as Review // the JSON is the engine's real output; its literal types widen to string
+
+// A non-2xx response. The message is the engine's EngineError.to_dict() message, else the status text.
+export class HttpError extends Error {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
 
 const wait = <T>(v: T): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(v), MOCK_DELAY_MS))
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   const res = await fetch(BASE + path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${path}`)
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as { message?: string } | null
+    throw new HttpError(res.status, err?.message ?? (res.statusText || `HTTP ${res.status}`))
+  }
   return (await res.json()) as T
 }
 
@@ -31,7 +44,7 @@ function fail(e: unknown): void {
 }
 
 let detailsSeq = 0
-let lastMetric = 'data_center_revenue'
+let lastRowKey: string | null = null
 
 // A request that outlives reset() must not repopulate the screen. Compare the epoch before applying.
 // beginLocal/endLocal keep poll snapshots from overwriting the result while the request is in flight.
@@ -41,8 +54,8 @@ export async function runReview(): Promise<void> {
   beginLocal()
   try {
     const r = isMock()
-      ? await wait(review as Review)
-      : await post<Review>('/review', { company: 'NVDA', base: 'Q2 FY2027', actual: 'Q3 FY2027' })
+      ? await wait(MOCK_REVIEW)
+      : await request<Review>('POST', '/review', { company_id: 'demo_co', period: 'Q3', compare_period: 'Q2' })
     if (currentEpoch() === e0) useStore.getState().apply('review.ready', r)
   } catch (e) {
     if (currentEpoch() === e0) fail(e)
@@ -51,33 +64,46 @@ export async function runReview(): Promise<void> {
   }
 }
 
-export async function openDetails(metric: string): Promise<void> {
+// Drawer identity is the row_key ("marketing|advertising"), the same key voice and the table use.
+export async function openDetails(rowKey: string): Promise<void> {
   const seq = ++detailsSeq
   const e0 = currentEpoch()
-  lastMetric = metric
+  lastRowKey = rowKey
   start('get_variance_details')
-  useStore.getState().openDrawer(metric)
+  useStore.getState().openDrawer(rowKey)
   beginLocal()
   try {
-    const r: Details | NotInFiling = isMock()
-      ? await wait(mockDetails(metric))
-      : await post<Details | NotInFiling>('/details', {
-          review_id: useStore.getState().review?.review_id ?? '',
-          metric,
-        })
+    const current = useStore.getState().review
+    const r = isMock()
+      ? await mockDetailsResult(rowKey)
+      : await detailsRequest(current?.review_id ?? '', current?.rows.find((x) => x.row_key === rowKey))
     if (seq !== detailsSeq || currentEpoch() !== e0) return // a newer openDetails call wins; reset() wins over both
-    if ('status' in r) {
-      useStore.getState().apply('refusal', { metric: r.metric, message: r.message ?? 'no XBRL mapping or manual source' })
-    } else {
-      useStore.getState().apply('details.open', r)
-    }
+    useStore.getState().apply('details.open', r)
   } catch (e) {
     if (seq !== detailsSeq || currentEpoch() !== e0) return
+    if (e instanceof HttpError && e.status === 404) {
+      useStore.getState().apply('refusal', { metric: rowKey, message: e.message })
+      return
+    }
     useStore.getState().closeDrawer() // a skeleton must not stay up after a failed request
     fail(e)
   } finally {
     endLocal()
   }
+}
+
+// GET /api/review/{review_id}/details?department=&category= (HANDOFF §5). A row not in the current review is a 404.
+function detailsRequest(reviewId: string, row: Review['rows'][number] | undefined): Promise<Details> {
+  if (!row) throw new HttpError(404, 'That line is not in the current review.')
+  const q = `department=${encodeURIComponent(row.department ?? '')}&category=${encodeURIComponent(row.category ?? '')}`
+  return request<Details>('GET', `/review/${encodeURIComponent(reviewId)}/details?${q}`)
+}
+
+// Mock path: an unknown row raises the same 404 the HTTP path gives, after the same delay.
+function mockDetailsResult(rowKey: string): Promise<Details> {
+  const r = mockDetails(rowKey)
+  if ('code' in r) throw new HttpError(404, r.message)
+  return wait(r)
 }
 
 export async function runReport(audience = 'CFO'): Promise<void> {
@@ -87,7 +113,7 @@ export async function runReport(audience = 'CFO'): Promise<void> {
   try {
     const r = isMock()
       ? await wait(report as Report)
-      : await post<Report>('/report', { review_id: useStore.getState().review?.review_id ?? '', audience })
+      : await request<Report>('POST', '/report', { review_id: useStore.getState().review?.review_id ?? '', audience })
     if (currentEpoch() === e0) useStore.getState().apply('report.ready', r)
   } catch (e) {
     if (currentEpoch() === e0) fail(e)
@@ -97,5 +123,7 @@ export async function runReport(audience = 'CFO'): Promise<void> {
 }
 
 retryByTool.run_variance_review = () => void runReview()
-retryByTool.get_variance_details = () => void openDetails(lastMetric)
+retryByTool.get_variance_details = () => {
+  if (lastRowKey !== null) void openDetails(lastRowKey)
+}
 retryByTool.generate_review_report = () => void runReport()

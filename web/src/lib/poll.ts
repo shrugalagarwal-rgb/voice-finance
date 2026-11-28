@@ -1,9 +1,8 @@
 import { currentClock, currentEpoch, localBusy, useStore, type Store } from './store'
 import { decide, flush, skip, type Action, type Prev } from './poll-logic'
-import { mockDetails } from '../mocks/details'
 import review from '../mocks/review.json'
-import report from '../mocks/report.json'
-import type { Report, Review, StateSnapshot } from './types'
+import details from '../mocks/details_marketing_advertising.json'
+import type { Details, Review, StateSnapshot } from './types'
 
 const POLL_MS = 1000
 const OFFLINE_POLL_MS = 2000
@@ -120,22 +119,25 @@ function replayMock(): () => void {
   const apply: Store['apply'] = (event, payload) => {
     if (currentEpoch() === e0) useStore.getState().apply(event, payload)
   }
-  const dc = mockDetails('data_center_revenue')
   const timers = [
     setTimeout(
-      () => apply('listening', { tool: 'run_variance_review', utterance: 'Compare Q3 with Q2 and show key financial numbers' }),
+      () =>
+        apply('listening', {
+          tool: 'run_variance_review',
+          utterance: 'Run our Q3 budget-versus-actual review and compare it with Q2',
+        }),
       500,
     ),
-    setTimeout(() => apply('review.ready', review as Review), 1500),
+    setTimeout(() => apply('review.ready', review as unknown as Review), 1500),
     setTimeout(
-      () => apply('listening', { tool: 'get_variance_details', utterance: 'Show the underlying numbers for data center revenue' }),
+      () =>
+        apply('listening', {
+          tool: 'get_variance_details',
+          utterance: 'Why is Marketing Advertising over budget? Show me the source figures.',
+        }),
       4000,
     ),
-    setTimeout(() => {
-      if ('variance' in dc) apply('details.open', dc)
-    }, 4600),
-    setTimeout(() => apply('listening', { tool: 'generate_review_report', utterance: 'Draft the review for the CFO' }), 8000),
-    setTimeout(() => apply('report.ready', report as Report), 8800),
+    setTimeout(() => apply('details.open', details as unknown as Details), 4600),
   ]
   return () => timers.forEach((t) => clearTimeout(t))
 }

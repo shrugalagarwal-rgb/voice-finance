@@ -1,19 +1,6 @@
 // Assert-based self-check for format.ts. Run with: npm run check (node src/lib/format.check.ts).
-import {
-  arrow,
-  bn,
-  fmtChange,
-  fmtPct,
-  fmtValue,
-  metricLabel,
-  money,
-  perShare,
-  pct,
-  pts,
-  segmentMetric,
-  toNum,
-} from './format.ts'
-import type { Fact, Unit, Variance } from './types.ts'
+import { arrow, favLabel, money, pct, rowLabel, ruleLine } from './format.ts'
+import type { RuleApplied } from './types.ts'
 
 const MINUS = '−'
 let count = 0
@@ -26,94 +13,62 @@ function check(label: string, actual: unknown, expected: unknown): void {
   }
 }
 
-function fact(unit: Unit, value: string): Fact {
-  return {
-    metric: 'x', value, unit, period: 'Q3 FY2027', period_start: '2026-07-27', period_end: '2026-10-25',
-    source: 'xbrl', xbrl_tag: null, accn: null, filing_url: null, formula: null, inputs: [], restated: false,
-  }
+const rule: RuleApplied = {
+  rule_id: 'expense_variance_v1',
+  name: 'Expense budget variance',
+  applies_to: 'expense',
+  formula: 'actual - budget',
+  variance_percent_formula: '(actual - budget) / budget * 100',
+  unfavourable_when: 'positive',
+  materiality_amount: 10000,
+  materiality_percent: 5.0,
+  materiality_logic: 'all',
 }
 
-function variance(unit: Unit, abs: string): Variance {
-  return {
-    metric: 'x', base: fact(unit, '0'), actual: fact(unit, '1'), abs_change: abs, pct_change: null,
-    material: false, direction: 'up', driver_quote: null,
-  }
-}
+// money: engine values, CAD code, whole and cents
+check('money CAD 398,000', money(398000, 'CAD'), 'CAD 398,000')
+check('money cents', money(1234.5, 'CAD'), 'CAD 1,234.50')
+check('money cents 2dp', money(1234.56, 'CAD'), 'CAD 1,234.56')
+check('money currency from argument', money(350000, 'USD'), 'USD 350,000')
+check('money signed +48,000', money(48000, 'CAD', { signed: true }), 'CAD +48,000')
+check('money negative U+2212', money(-20000, 'CAD', { signed: true }), `CAD ${MINUS}20,000`)
+check('money negative unsigned still minus', money(-20000, 'CAD'), `CAD ${MINUS}20,000`)
+check('money positive unsigned has no plus', money(48000, 'CAD'), 'CAD 48,000')
+check('money zero unsigned', money(0, 'CAD', { signed: true }), 'CAD 0')
+check('money tiny rounds to zero, unsigned', money(-0.004, 'CAD', { signed: true }), 'CAD 0')
+check('money tiny positive rounds to zero', money(0.001, 'CAD', { signed: true }), 'CAD 0')
+check('money no ASCII hyphen', money(-5, 'CAD').includes('-'), false)
 
-// toNum
-check('toNum string', toNum('46700'), 46700)
-check('toNum number', toNum(3), 3)
-
-// money
-check('money 46.7B', money('46700000000'), '$46.7B')
-check('money 842M', money('842000000'), '$842M')
-check('money signed -100M', money('-100000000', { signed: true }), `${MINUS}$100M`)
-check('money signed +6.7B', money('6700000000', { signed: true }), '+$6.7B')
-check('money signed -0.1B', money('-100000000', { signed: true }).includes('-'), false)
-check('money 999.6M rolls to B', money('999600000'), '$1.0B')
-check('money zero', money('0'), '$0.0B')
-check('money zero signed', money('0', { signed: true }), '$0.0B')
-check('money tiny negative unsigned', money('-400000', { signed: true }), '$0.0B')
-check('money negative billions', money('-1000000000', { signed: true }), `${MINUS}$1.0B`)
-
-// bn
-check('bn +6.0', bn('6000000000'), '+6.0')
-check('bn -0.2', bn('-200000000'), `${MINUS}0.2`)
-check('bn unsigned 46.7', bn('46700000000', false), '46.7')
-check('bn zero', bn('0'), '0.0')
-check('bn tiny negative is zero', bn('-40000000'), '0.0')
-
-// pct / fmtPct
-check('pct 74.6', pct('74.6'), '74.6%')
-check('pct negative', pct('-3'), `${MINUS}3.0%`)
-check('pct 73.44754', pct('73.44754'), '73.4%')
-check('fmtPct +16.8', fmtPct('16.75'), '+16.8%')
-check('fmtPct unsigned', fmtPct('16.75', false), '16.8%')
-check('fmtPct -3.0', fmtPct('-3.0'), `${MINUS}3.0%`)
-check('fmtPct null', fmtPct(null), '—')
-check('fmtPct zero unsigned', fmtPct('0'), '0.0%')
-
-// pts
-check('pts +1.4', pts('1.44'), '+1.4 pts')
-check('pts negative', pts('-0.4'), `${MINUS}0.4 pts`)
-check('pts zero unsigned', pts('0'), '0.0 pts')
-
-// perShare
-check('perShare 0.96', perShare('0.96'), '$0.96')
-check('perShare signed', perShare('0.16', true), '+$0.16')
-check('perShare negative', perShare('-0.16'), `${MINUS}$0.16`)
-check('perShare zero signed', perShare('0', true), '$0.00')
-
-// fmtValue / fmtChange
-check('fmtValue USD', fmtValue('46700000000', 'USD'), '$46.7B')
-check('fmtValue pct', fmtValue('73.44754', 'pct'), '73.4%')
-check('fmtValue share', fmtValue('0.96', 'USD/share'), '$0.96')
-check('fmtChange USD', fmtChange(variance('USD', '6700000000')), '+$6.7B')
-check('fmtChange pct', fmtChange(variance('pct', '1.44')), '+1.4 pts')
-check('fmtChange share', fmtChange(variance('USD/share', '0.16000')), '+$0.16')
+// pct: 2 dp as given, null is an em dash, zero unsigned
+check('pct +13.71', pct(13.71, { signed: true }), '+13.71%')
+check('pct unsigned 13.71', pct(13.71), '13.71%')
+check('pct -3.45 U+2212', pct(-3.45, { signed: true }), `${MINUS}3.45%`)
+check('pct no re-round', pct(40.0), '40.00%')
+check('pct 2dp kept', pct(-6.4), `${MINUS}6.40%`)
+check('pct null', pct(null), '—')
+check('pct null signed', pct(null, { signed: true }), '—')
+check('pct zero unsigned', pct(0, { signed: true }), '0.00%')
+check('pct tiny negative is zero', pct(-0.001, { signed: true }), '0.00%')
 
 // arrow
-check('arrow up', arrow('up'), '▲')
-check('arrow down', arrow('down'), '▼')
-check('arrow flat', arrow('flat'), '–')
+check('arrow up', arrow(48000), '▲')
+check('arrow down', arrow(-32000), '▼')
+check('arrow zero', arrow(0), '–')
+check('arrow null', arrow(null), '–')
 
-// metricLabel / segmentMetric
-check('label revenue', metricLabel('revenue'), 'Revenue')
-check('label gross margin', metricLabel('gross_margin_pct'), 'Gross margin')
-check('label operating income', metricLabel('operating_income'), 'Operating income')
-check('label ebitda', metricLabel('ebitda'), 'EBITDA (computed)')
-check('label net income', metricLabel('net_income'), 'Net income')
-check('label eps', metricLabel('eps_diluted'), 'Diluted EPS')
-check('label data center', metricLabel('data_center_revenue'), 'Data Center revenue')
-check('label unknown', metricLabel('customer_churn'), 'Customer churn')
-check('segment data center', segmentMetric('Data Center'), 'data_center_revenue')
-check('segment pro viz', segmentMetric('Pro Visualization'), 'pro_visualization_revenue')
-check('segment other', segmentMetric('Other'), 'other_revenue')
+// favourability label
+check('fav favourable', favLabel('favourable'), 'Favourable')
+check('fav unfavourable', favLabel('unfavourable'), 'Unfavourable')
+check('fav on budget', favLabel('on_budget'), 'On budget')
+check('fav null', favLabel(null), '—')
 
-// Signed negatives never use ASCII hyphen-minus.
-for (const out of [money('-5', { signed: true }), bn('-200000000'), pts('-0.4'), perShare('-0.16', true), fmtPct('-3')]) {
-  check(`no ASCII minus in ${out}`, out.includes('-'), false)
-}
+// row label
+check('row label', rowLabel({ row_key: 'marketing|advertising', department: 'Marketing', category: 'Advertising' }), 'Marketing · Advertising')
+check('row label fallback', rowLabel({ row_key: 'x|y', department: null, category: null }), 'x|y')
+
+// rule line: AND for all, OR for any, thresholds as given
+check('rule AND', ruleLine(rule, 'CAD'), '|variance| ≥ CAD 10,000 AND ≥ 5%')
+check('rule OR', ruleLine({ ...rule, materiality_logic: 'any' }, 'CAD'), '|variance| ≥ CAD 10,000 OR ≥ 5%')
 
 if (failures.length > 0) {
   throw new Error(`format.check: ${failures.length}/${count} failed\n${failures.join('\n')}`)

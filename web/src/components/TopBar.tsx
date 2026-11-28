@@ -4,27 +4,10 @@ import { isMock } from '@/lib/poll'
 import { useStore, type StoreState } from '@/lib/store'
 import type { Review } from '@/lib/types'
 
-const TICKER = 'NVDA'
-const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' })
-
-// Months come from the actual period's dates (UTC, so no timezone shift), never hard-coded.
-function monthSpan(start: string, end: string): string | null {
-  const s = new Date(`${start}T00:00:00Z`)
-  const e = new Date(`${end}T00:00:00Z`)
-  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return null
-  const from = MONTH.format(s)
-  const to = MONTH.format(e)
-  const sy = s.getUTCFullYear()
-  const ey = e.getUTCFullYear()
-  return sy === ey ? `${from}–${to} ${ey}` : `${from} ${sy}–${to} ${ey}`
-}
-
+// T12f sets the final chip text (`{company} · {compare_period}→{period} · {currency}`).
 function periodLabel(r: Review | null): string {
-  if (!r) return `${TICKER} · pick two quarters`
-  const [baseQ] = r.q_base.split(' ') // "Q2 FY2027" -> "Q2"
-  const fact = (r.kpis.find((k) => k.metric === 'revenue') ?? r.kpis[0])?.actual
-  const months = fact ? monthSpan(fact.period_start, fact.period_end) : null
-  return `${TICKER} · ${baseQ}→${r.q_actual}${months ? ` (${months})` : ''}`
+  if (!r) return 'Demo Company · pick two quarters'
+  return `${r.company} · ${r.compare_period ?? ''}→${r.period} · ${r.currency}`
 }
 
 const DOT: Record<'listening' | 'ready' | 'offline', { text: string; dot: string }> = {
