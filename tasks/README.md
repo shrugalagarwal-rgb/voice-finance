@@ -11,7 +11,7 @@ App lives in `web/`. Spec: HANDOFF.md §11–14. Shared types: `web/src/lib/type
 - Do not commit.
 
 ## Order
-T01 first (lib + mocks). T02–T07 in parallel after T01. T08 last (wires everything). Then T10 (polling replaces SSE, HANDOFF change of 2026-11-28), then T09 (polish).
+T01 first (lib + mocks). T02–T07 in parallel after T01. T08 last (wires everything). Then T10 (polling replaces SSE), T12 (engine contract), T11 (flow), T13 (UI pass 2), then the remaining T09 items.
 
 ## Contract from T01 (other tasks import these exactly)
 `@/lib/store` → `useStore` (zustand hook). State fields:
