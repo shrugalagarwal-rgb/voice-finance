@@ -86,9 +86,37 @@ def _workbook_path(company_id: str, workbook: str | None):
     return engine.COMPANIES.get(company_id, {}).get("workbook")
 
 
+_PLAIN_QUARTER = re.compile(r"\s*q[1-4]\s*", re.IGNORECASE)
+_QUARTER_TOKEN = re.compile(r"\b(?:q|quarter)\s*([1-4]|one|two|three|four)\b", re.IGNORECASE)
+_QUARTER_WORDS = {"one": "1", "two": "2", "three": "3", "four": "4"}
+
+
+def _quarters(text: str) -> list[str]:
+    """Quarters named in a phrase, in order: "Q3 compared with quarter 2" -> ["Q3", "Q2"]."""
+    return ["Q" + _QUARTER_WORDS.get(m.lower(), m) for m in _QUARTER_TOKEN.findall(text)]
+
+
+def _parse_periods(period: str, compare: str | None) -> tuple[str, str | None]:
+    """Voice sometimes sends a whole phrase ("Q3 compared with Q2") as the period. Pull the quarters
+    out: two in the period text -> period and compare_period; one -> the period, compare_period kept.
+    No quarter found -> the value is left alone, so the engine's own error is shown."""
+    if not _PLAIN_QUARTER.fullmatch(str(period)):
+        found = _quarters(str(period))
+        if len(found) >= 2:
+            period, compare = found[0], found[1]
+        elif found:
+            period = found[0]
+    if compare and not _PLAIN_QUARTER.fullmatch(str(compare)):
+        found = _quarters(str(compare))
+        if found:  # prefer a quarter other than the period, e.g. compare_period="Q3 vs Q2" with period Q3
+            others = [q for q in found if q != str(period).strip().upper()]
+            compare = (others or found)[0]
+    return period, compare
+
+
 @app.post("/api/review")
 def create_review(req: ReviewRequest):
-    period, compare = req.period, req.compare_period
+    period, compare = _parse_periods(req.period, req.compare_period)
     if compare and str(period).strip().upper() == str(compare).strip().upper():
         # Voice sometimes sends period == compare_period (e.g. Q2 vs Q2). Treat it as a mistake and
         # review the latest quarter against the one before it; the engine would reject it otherwise.

@@ -59,6 +59,26 @@ def test_same_period_and_compare_runs_latest_vs_previous():
     assert {k: v for k, v in rv.items() if k != "review_id"} == {k: v for k, v in expected.items() if k != "review_id"}
 
 
+def test_period_phrases_from_voice():
+    cases = {
+        "Q3 compared with Q2": ("Q3", "Q2"),
+        "q3 vs q2": ("Q3", "Q2"),
+        "Q3": ("Q3", "Q2"),  # plain quarter: compare_period default kept
+        "Q2 against Q3": ("Q2", "Q3"),  # order as spoken: first is period, second is compare_period
+        "quarter 3 versus quarter two": ("Q3", "Q2"),
+        "the Q3 review": ("Q3", "Q2"),  # one quarter in a phrase: compare_period kept
+    }
+    for phrase, expected in cases.items():
+        r = client.post("/api/review", json={"company_id": "demo_co", "period": phrase})
+        assert r.status_code == 200, (phrase, r.json())
+        assert (r.json()["period"], r.json()["compare_period"]) == expected, phrase
+
+
+def test_period_phrase_without_quarter_keeps_engine_error():
+    r = client.post("/api/review", json={"company_id": "demo_co", "period": "last quarter"})
+    assert r.status_code == 422 and r.json()["code"] == "invalid_period"
+
+
 def test_details_fuzzy_voice_phrases():
     client.post("/api/review", json=Q3_VS_Q2)
     for params in (

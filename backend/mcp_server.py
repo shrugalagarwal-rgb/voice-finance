@@ -33,8 +33,10 @@ def run_budget_variance_review(period: str = "Q3", compare_period: str = "Q2", c
 
     "Run the Q3 review and compare it with Q2" means period="Q3" and compare_period="Q2".
     "Run our Q3 budget review" means period="Q3" (compare_period stays "Q2").
+    Pass plain quarters like "Q3"; a phrase such as "Q3 compared with Q2" in period is also understood.
     If period and compare_period come out the same, the latest quarter is reviewed against the one before it."""
-    same = period.strip().upper() == compare_period.strip().upper()
+    asked = (period.strip().upper(), compare_period.strip().upper())
+    same = asked[0] == asked[1]
     try:
         r = httpx.post(f"{API}/api/review", timeout=15,
                        json={"company_id": company_id, "period": period, "compare_period": compare_period})
@@ -45,8 +47,10 @@ def run_budget_variance_review(period: str = "Q3", compare_period: str = "Q2", c
     rv = r.json()
     note = ""
     if same:  # the API swapped in the latest quarter vs the one before; say so instead of hiding it
-        note = (f"Both quarters were {period.strip().upper()}, so I reviewed the latest quarter, "
+        note = (f"Both quarters were {asked[0]}, so I reviewed the latest quarter, "
                 f"{rv['period']}, against {rv['compare_period']}.\n")
+    elif (rv["period"], rv["compare_period"]) != asked:  # the API read quarters out of a phrase
+        note = f"Reviewed {rv['period']} against {rv['compare_period']}.\n"
     return (f"{note}{rv['headline']}\nReview id {rv['review_id']}. The full table is on the dashboard. "
             "All numbers were calculated in code; read them as given and do not recalculate them.")
 
