@@ -50,6 +50,25 @@ def test_latest_details_and_state():
     assert st["drawer_metric"] == "marketing|advertising" and st["review"]["review_id"] == rv["review_id"]
 
 
+def test_details_fuzzy_voice_phrases():
+    client.post("/api/review", json=Q3_VS_Q2)
+    for params in (
+        {"department": "marketing advertising"},
+        {"category": "marketing advertising"},
+        {"department": "advertising marketing"},
+        {"department": "Marketing, Advertising!", "category": "Marketing  Advertising"},
+    ):
+        r = client.get("/api/review/latest/details", params=params)
+        assert r.status_code == 200, params
+        assert r.json()["row"]["row_key"] == "marketing|advertising", params
+
+
+def test_details_fuzzy_no_match_keeps_engine_error():
+    client.post("/api/review", json=Q3_VS_Q2)
+    r = client.get("/api/review/latest/details", params={"department": "legal advertising"})
+    assert r.status_code == 404 and r.json()["code"] == "row_not_found"
+
+
 def test_trace():
     rv = client.post("/api/review", json=Q3_VS_Q2).json()
     t = client.get(f"/api/review/{rv['review_id']}/trace", params={"metric": "variance", "row_key": "marketing|advertising"})

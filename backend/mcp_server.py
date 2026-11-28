@@ -41,13 +41,15 @@ def run_budget_variance_review(period: str = "Q3", compare_period: str = "Q2", c
 
 
 @mcp.tool()
-def get_variance_details(department: str, category: str, review_id: str = "latest") -> str:
+def get_variance_details(department: str | None = None, category: str | None = None, review_id: str = "latest") -> str:
     """Show the source figures behind one line of the latest budget review: input values, formula,
     the rule that flagged it, and the workbook sheet and cells. Opens the line on the dashboard.
-    Use for follow-ups like 'why is marketing advertising over budget' or 'show me the source figures'."""
+    Use for follow-ups like 'why is marketing advertising over budget' or 'show me the source figures'.
+    Pass department (e.g. 'Marketing') and category (e.g. 'Advertising') separately if you can;
+    a single phrase like 'marketing advertising' in either one also works."""
+    params = {k: v for k, v in (("department", department), ("category", category)) if v}
     try:
-        r = httpx.get(f"{API}/api/review/{review_id}/details", timeout=15,
-                      params={"department": department, "category": category})
+        r = httpx.get(f"{API}/api/review/{review_id}/details", timeout=15, params=params)
     except httpx.HTTPError as e:
         return f"Could not reach the Voice Finance backend: {e}"
     if r.status_code != 200:

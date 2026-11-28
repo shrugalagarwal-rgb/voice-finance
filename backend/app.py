@@ -5,6 +5,7 @@ returned unchanged. The API stores reviews in memory and keeps one polled state 
 dashboard, so voice (MCP) and click actions show up the same way.
 """
 
+import re
 import sys
 from itertools import count
 from pathlib import Path
@@ -80,10 +81,37 @@ def latest_review():
     return REVIEWS[rid].model_dump(mode="json") if rid else None
 
 
+def _words(text: str) -> list[str]:
+    """Lowercase words, punctuation and extra spaces dropped: "Marketing, advertising!" -> ["marketing", "advertising"]."""
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).split()
+
+
+def _fuzzy_row_key(review: engine.Review, department: str | None, category: str | None) -> str | None:
+    """Voice often sends one phrase ("marketing advertising") as department, category or both.
+    Match it against each row's "department category" label; any word order is fine as long as
+    every department word and every category word is present. Returns a row_key only if exactly
+    one distinct row matches."""
+    query = set(_words(" ".join(p for p in (department, category) if p)))
+    if not query:
+        return None
+    keys = set()
+    for row in review.rows:
+        dept, cat = _words(row.department or ""), _words(row.category or "")
+        if dept and cat and query.issuperset(dept + cat):
+            keys.add(row.row_key)
+    return keys.pop() if len(keys) == 1 else None
+
+
 @app.get("/api/review/{review_id}/details")
 def review_details(review_id: str, department: str | None = None, category: str | None = None, row_key: str | None = None):
     review = _review(review_id)
-    details = engine.get_variance_details(review, department, category, row_key=row_key)
+    try:
+        details = engine.get_variance_details(review, department, category, row_key=row_key)
+    except EngineError as err:
+        key = None if row_key or err.code != "row_not_found" else _fuzzy_row_key(review, department, category)
+        if key is None:
+            raise  # no single fuzzy match: keep the engine's original error
+        details = engine.get_variance_details(review, row_key=key)
     body = details.model_dump(mode="json")
     STATE.update(drawer_metric=details.row.row_key, details=body)
     _bump("details.open", body)
