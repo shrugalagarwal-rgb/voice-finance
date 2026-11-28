@@ -80,6 +80,60 @@ function Step({ step, cur }: { step: CalculationStep; cur: string }) {
   )
 }
 
+// Optional engine Transactions sheet. Columns are the union of keys in first-seen order; money-like numbers are formatted.
+function Transactions({ rows, cur }: { rows: Record<string, string | number | null>[]; cur: string }) {
+  const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))]
+  const numeric = (k: string) => rows.some((r) => typeof r[k] === 'number')
+  const text = (k: string, v: string | number | null | undefined) => {
+    if (v === null || v === undefined) return '—'
+    return typeof v === 'number' && /amount|budget|actual/i.test(k) ? money(v, cur) : String(v)
+  }
+  // Scrollable only when the table overflows; then it needs a keyboard stop and a name.
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [scrolls, setScrolls] = useState(false)
+  useLayoutEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth)
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [rows])
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium text-fg-muted">Transactions</h3>
+      <div
+        ref={wrapRef}
+        className="overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        tabIndex={scrolls ? 0 : undefined}
+        role={scrolls ? 'region' : undefined}
+        aria-label={scrolls ? 'Transactions' : undefined}
+      >
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">Transactions for this line</caption>
+          <thead className="text-xs text-fg-muted">
+            <tr>
+              {cols.map((k) => (
+                <th key={k} scope="col" className={`pb-1 pr-3 font-medium ${numeric(k) ? 'text-right' : ''}`}>{k}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {rows.map((r, i) => (
+              <tr key={i}>
+                {cols.map((k) => (
+                  <td key={k} className={`num whitespace-nowrap py-1 pr-3 ${numeric(k) ? 'text-right' : ''}`}>{text(k, r[k])}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
 function SourceBlock({ title, src, onCopy }: { title: string; src: SourceRef; onCopy: (tag: string) => void }) {
   const cells = [
     { label: 'Budget cell', tag: `${src.sheet}!${src.budget_cell}` },
@@ -262,6 +316,8 @@ export function SourceDrawer() {
                   </tbody>
                 </table>
               </section>
+
+              {d.transactions && d.transactions.length > 0 && <Transactions rows={d.transactions} cur={cur} />}
 
               <SourceBlock title="Source" src={row.source} onCopy={(tag) => void copyTag(tag)} />
               {prior?.source && <SourceBlock title={`Prior source (${prior.period})`} src={prior.source} onCopy={(tag) => void copyTag(tag)} />}

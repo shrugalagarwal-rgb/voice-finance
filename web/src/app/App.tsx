@@ -162,12 +162,12 @@ export default function App() {
           <CommandBar keysOn={keysOn} />
         </div>
 
-        <main className="grid grid-cols-1 gap-2 px-3 py-2 md:gap-3 md:px-4 md:py-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)_clamp(180px,26vh,240px)] lg:gap-4">
+        <main className="grid grid-cols-1 gap-2 px-3 py-2 md:gap-3 md:px-4 md:py-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-[auto_minmax(260px,1fr)_clamp(180px,26vh,240px)] lg:gap-4">
           <div className="lg:col-span-8 lg:row-start-1">
             <KpiStrip />
           </div>
 
-          <div className="flex min-h-0 flex-col gap-2 lg:col-span-8 lg:row-start-2">
+          <div className="flex min-h-0 flex-col gap-2 lg:col-span-8 lg:row-start-2 lg:min-h-[260px]">
             <div className="h-80 min-h-0 lg:h-auto lg:flex-1">
               <Waterfall />
             </div>

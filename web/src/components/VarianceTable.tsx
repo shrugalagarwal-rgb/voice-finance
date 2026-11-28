@@ -3,7 +3,7 @@ import { openDetails } from '@/lib/api'
 import { arrow, favLabel, money, pct, rowLabel } from '@/lib/format'
 import { useStore } from '@/lib/store'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type { Favourability, ReviewRow, Totals } from '@/lib/types'
+import type { EngineWarning, Favourability, ReviewRow, Totals } from '@/lib/types'
 
 // ReportPanel sets this before clearReport(); the table takes focus on its next mount, then it resets.
 export const focusTableOnMount = { current: false }
@@ -41,9 +41,11 @@ function ValueButton({ row, drill, col, text, tip, tone }: { row: ReviewRow; dri
   )
 }
 
-function TableRow({ row, cur, active }: { row: ReviewRow; cur: string; active: boolean }) {
+function TableRow({ row, cur, active, warnings }: { row: ReviewRow; cur: string; active: boolean; warnings: EngineWarning[] }) {
   const drill = useDrill(row)
   const excluded = row.status === 'excluded'
+  // Why an excluded row is out, verbatim: its first error in validation[], else its first warning for this row_key.
+  const reason = excluded ? (row.validation.find((v) => v.severity === 'error') ?? warnings.find((w) => w.row_key === row.row_key))?.message : undefined
   const label = rowLabel(row)
   const tone = toneClass(row.favourability)
   const tip = `Variance ${cash(row.variance, cur, true)} · ${pct(row.variance_percent, { signed: true })}`
@@ -85,7 +87,10 @@ function TableRow({ row, cur, active }: { row: ReviewRow; cur: string; active: b
       <td className={`px-3 py-1 ${tone}`}>{favLabel(row.favourability)}</td>
       <td className="px-3 py-1">
         {excluded ? (
-          <span className="text-fg-muted">Excluded</span>
+          <>
+            <span className="text-fg-muted">Excluded</span>
+            {reason && <span className="block text-xs text-fg-muted">{reason}</span>}
+          </>
         ) : row.is_exception ? (
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-down" />
@@ -157,7 +162,7 @@ export function VarianceTable() {
       </thead>
       <tbody>
         {rows.map((row) => (
-          <TableRow key={copyKey(row)} row={row} cur={cur} active={copyKey(row) === drawerCopy} />
+          <TableRow key={copyKey(row)} row={row} cur={cur} active={copyKey(row) === drawerCopy} warnings={review.warnings} />
         ))}
       </tbody>
       <tfoot>

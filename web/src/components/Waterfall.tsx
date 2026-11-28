@@ -6,26 +6,19 @@ import { motion, useReducedMotion } from 'motion/react'
 import { openDetails } from '@/lib/api'
 import { arrow, favLabel, money } from '@/lib/format'
 import { useStore } from '@/lib/store'
-import type { Favourability, Review, ReviewRow, RuleApplied } from '@/lib/types'
+import type { Favourability, Review, ReviewRow } from '@/lib/types'
 
-// One bar per step. Totals are the engine's; department deltas are the one UI aggregation (integer cents).
+// One bar per step. Every value is the engine's (summary.by_department, expense entries); nothing is summed here.
 interface Bar {
-  label: string // department: first-seen spelling; totals: "Budget" / "Actual"
+  label: string // department: engine spelling; totals: "Budget" / "Actual"
   isTotal: boolean
-  cents: number // the total, or the department's summed variance
+  cents: number // the total, or the department's engine variance
   from: number // scale levels, in currency units
   to: number
-  fav: Favourability | null // departments only, under the expense rule
+  fav: Favourability | null // departments only, engine favourability
   rowKey: string | null // department: its largest |variance| row (drawer target); totals: none
-  desc: string // departments: included rows with their engine variances, for aria-describedby
-}
-
-interface Group {
-  label: string
-  sum: number
-  top: ReviewRow
-  topAbs: number
-  descs: string[]
+  desc: string // departments: its rows with their variances, for aria-describedby
+  note: string // departments with excluded lines, e.g. "1 line excluded"
 }
 
 interface Geo {
@@ -34,90 +27,77 @@ interface Geo {
   bottom: number
 }
 
-const TOP = 28 // room for value labels above the tallest bar
-const BOTTOM = 52 // room for up to three lines of x label
+const TOP = 34 // room for two lines of value label above the tallest bar
 const SIDE = 8
 const CHAR_PX = 7 // approximate advance of 12px Fira Code
+const VALUE_PX = 11 // value label size; advance of 11px Fira Code is about 6.6px
+const VALUE_CHAR_PX = 6.6
+const X_LINE = 14 // x-label line height
+const NOTE_LINE = 14 // excluded-lines note under the x labels
 const GHOST = [0.5, 0.58, 0.62, 0.56, 0.6, 0.52, 0.64] // placeholder bar heights (fraction of plot)
 const GROW = 0.24 // seconds per bar
 const STAGGER_MAX = 0.06 // seconds between bar starts
 const ALL_DONE = 0.6 // every bar has finished by this many seconds, for any bar count
 
-// The engine rule says which direction is unfavourable; same helper as KpiTile (kept local so neither file exports a non-component).
-function favOf(v: number, rule: RuleApplied | undefined): Favourability | null {
-  if (!rule) return null
-  if (v === 0) return 'on_budget'
-  const bad = rule.unfavourable_when === 'positive' ? v > 0 : v < 0
-  return bad ? 'unfavourable' : 'favourable'
-}
-
 const cents = (v: number) => Math.round(v * 100)
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi))
 
-// Sums expense rows by department and checks the bridge against the engine totals. Excluded rows and
-// null variances are already out of the engine totals, so they stay out of the sums. Any mismatch
-// means no bars are drawn; the table below stays the full record.
+// Bars come from the engine's expense entries in workbook order; the only arithmetic is the guard, in integer
+// cents. On mismatch no bars are drawn and the table below stays the full record.
 function buildBridge(review: Review): { bars: Bar[]; reconciles: boolean } {
   const s = review.summary
-  const rule = review.rules_applied.find((r) => r.applies_to === 'expense')
-  const groups = new Map<string, Group>()
-  for (const r of review.rows) {
-    if (r.line_type !== 'expense' || r.status === 'excluded' || r.variance === null) continue
-    const v = cents(r.variance)
-    const label = r.department?.trim() || r.row_key
-    const key = label.toLowerCase()
-    const desc = `${r.category ?? r.row_key} ${money(r.variance, review.currency, { signed: true })}`
-    const g = groups.get(key)
-    if (!g) groups.set(key, { label, sum: v, top: r, topAbs: Math.abs(v), descs: [desc] })
-    else {
-      g.sum += v
-      g.descs.push(desc)
-      if (Math.abs(v) > g.topAbs) {
-        g.top = r
-        g.topAbs = Math.abs(v)
-      }
-    }
-  }
-
+  const byKey = new Map(review.rows.map((r) => [r.row_key, r]))
+  const depts = s.by_department.filter((d) => d.line_type === 'expense')
   const budget = cents(s.total_budget)
   const actual = cents(s.total_actual)
-  const sum = [...groups.values()].reduce((a, g) => a + g.sum, 0)
+  const sum = depts.reduce((a, d) => a + cents(d.variance), 0)
   const reconciles = sum === cents(s.total_variance) && budget + sum === actual
 
-  const bars: Bar[] = [{ label: 'Budget', isTotal: true, cents: budget, from: 0, to: budget / 100, fav: null, rowKey: null, desc: '' }]
+  const bars: Bar[] = [{ label: 'Budget', isTotal: true, cents: budget, from: 0, to: budget / 100, fav: null, rowKey: null, desc: '', note: '' }]
   let run = budget
-  for (const g of groups.values()) {
-    const next = run + g.sum
+  for (const d of depts) {
+    const rows = d.row_keys.flatMap((k) => byKey.get(k) ?? [])
+    // Drill target: the row with the largest |variance| (a lookup, not a sum). Excluded rows have no variance.
+    let top: ReviewRow | undefined
+    for (const r of rows) if (r.status !== 'excluded' && r.variance !== null && (!top || Math.abs(r.variance) > Math.abs(top.variance ?? 0))) top = r
+    const note = d.rows_excluded > 0 ? `${d.rows_excluded} ${d.rows_excluded === 1 ? 'line' : 'lines'} excluded` : ''
+    const rowsDesc = rows
+      .map((r) => `${r.category ?? r.row_key} ${r.variance === null ? 'excluded' : money(r.variance, review.currency, { signed: true })}`)
+      .join(', ')
     bars.push({
-      label: g.label,
+      label: d.department,
       isTotal: false,
-      cents: g.sum,
+      cents: cents(d.variance),
       from: run / 100,
-      to: next / 100,
-      fav: favOf(g.sum / 100, rule),
-      rowKey: g.top.row_key,
-      desc: g.descs.join(', '),
+      to: (run + cents(d.variance)) / 100,
+      fav: d.favourability,
+      rowKey: top?.row_key ?? null, // all-excluded department: no drill target
+      desc: note ? `${rowsDesc} (${note})` : rowsDesc,
+      note,
     })
-    run = next
+    run += cents(d.variance)
   }
-  bars.push({ label: 'Actual', isTotal: true, cents: actual, from: 0, to: actual / 100, fav: null, rowKey: null, desc: '' })
+  bars.push({ label: 'Actual', isTotal: true, cents: actual, from: 0, to: actual / 100, fav: null, rowKey: null, desc: '', note: '' })
   return { bars, reconciles }
 }
 
-// Y domain starts a little below the lowest level, so the axis need not start at zero.
-function layout(levels: number[], count: number, w: number, h: number): Geo {
-  const lo = Math.min(...levels)
-  const hi = Math.max(...levels)
-  const span = hi - lo || Math.abs(hi) * 0.1 || 1
-  const bottom = h - BOTTOM
-  const y = scaleLinear()
-    .domain([lo - span * 0.5, hi + span * 0.15])
-    .nice()
-    .range([bottom, TOP])
+// The axis starts at zero (or lower, for negative levels) so totals read as real bars. The bottom margin is
+// measured from the wrapped x labels and the excluded note, not a constant.
+function layout(levels: number[], labels: string[], hasNote: boolean, w: number, h: number): Geo {
   const x = scaleBand<number>()
-    .domain(Array.from({ length: count }, (_, i) => i))
+    .domain(labels.map((_, i) => i))
     .range([SIDE, w - SIDE])
     .padding(0.3)
+  const lines = Math.max(1, ...labels.map((l) => wrap(l, x.step()).length))
+  const bottom = h - (16 + X_LINE * (lines - 1) + (hasNote ? NOTE_LINE : 0) + 6)
+  // Floating floor (§15: caption it): from zero, 3–38k deltas on a 410k scale become 2 px slivers.
+  const min = Math.min(...levels)
+  const hi = Math.max(0, ...levels)
+  const lo = min > 0 ? Math.max(0, min - (hi - min) * 0.6) : min
+  const y = scaleLinear()
+    .domain([lo, hi + (hi - lo) * 0.08])
+    .nice()
+    .range([bottom, TOP])
   return { x, y, bottom }
 }
 
@@ -205,12 +185,13 @@ export function Waterfall() {
         ? reconciles
           ? layout(
               bars.flatMap((b) => (b.isTotal ? [b.to] : [b.from, b.to])),
-              bars.length,
+              bars.map((b) => b.label),
+              bars.some((b) => b.note !== ''),
               size.w,
               size.h,
             )
           : null
-        : layout([0, 1], GHOST.length, size.w, size.h)
+        : layout([0, 1], GHOST.map(() => ''), false, size.w, size.h)
   const message = review ? (reconciles ? null : "Bridge doesn't reconcile with the engine total; see the table.") : emptyMessage(status)
 
   const at = (g: Geo, i: number) => g.x(i) ?? 0
@@ -237,8 +218,10 @@ export function Waterfall() {
       <div ref={boxRef} className="relative mt-3 min-h-0 flex-1">
         {geo && (
           <svg
-            className="absolute inset-0 h-full w-full overflow-visible"
-            viewBox={`0 0 ${size.w} ${size.h}`}
+            width={size.w}
+            height={size.h}
+            style={{ width: size.w, height: size.h }}
+            className="absolute left-0 top-0 overflow-visible"
             role="group"
             aria-labelledby={`${id}-t`}
           >
@@ -292,6 +275,9 @@ export function Waterfall() {
                   const linked = b.rowKey !== null && drawerMetric === b.rowKey
                   const lines = wrap(b.label, geo.x.step())
                   const valueText = b.isTotal ? money(b.cents / 100, cur) : neutral ? 'On budget' : `${arrow(b.cents)} ${signed(b.cents)}`
+                  // Too wide for the band: split before the last word so the amount stays whole. The full text stays in the name.
+                  const parts = valueText.split(' ')
+                  const valueLines = valueText.length * VALUE_CHAR_PX > bw && parts.length > 1 ? [parts.slice(0, -1).join(' '), parts[parts.length - 1]] : [valueText]
                   const visual = (
                     <>
                       <motion.rect
@@ -315,27 +301,36 @@ export function Waterfall() {
                         style={{ fill: 'var(--fg-muted)' }}
                       >
                         {lines.map((t, k) => (
-                          <tspan key={k} x={xi + bw / 2} dy={k === 0 ? 0 : 14}>
+                          <tspan key={k} x={xi + bw / 2} dy={k === 0 ? 0 : X_LINE}>
                             {t}
                           </tspan>
                         ))}
+                        {b.note && (
+                          <tspan x={xi + bw / 2} dy={NOTE_LINE} fontSize={11} style={{ fill: 'var(--fg-muted)' }}>
+                            {`(${b.note})`}
+                          </tspan>
+                        )}
                       </text>
                       <text
                         x={xi + bw / 2}
-                        y={yTop - 6}
+                        y={yTop - 6 - (valueLines.length - 1) * 13}
                         textAnchor="middle"
-                        fontSize={12}
+                        fontSize={VALUE_PX}
                         className="num"
                         aria-hidden="true"
                         style={{ fill: b.isTotal ? 'var(--fg)' : LABEL[neutral ? 'flat' : dir] }}
                       >
-                        {valueText}
+                        {valueLines.map((t, k) => (
+                          <tspan key={k} x={xi + bw / 2} dy={k === 0 ? 0 : 13}>
+                            {t}
+                          </tspan>
+                        ))}
                       </text>
                     </>
                   )
 
-                  // Totals are not controls: no tab stop, no drawer.
-                  if (b.isTotal) {
+                  // Totals are not controls: no tab stop, no drawer. A department with no row to open is not one either.
+                  if (b.isTotal || b.rowKey === null) {
                     return (
                       <g
                         key={i}
@@ -425,8 +420,8 @@ export function Waterfall() {
 
       {review && geo && (
         <p className="mt-2 text-xs text-fg-muted">
-          Department bars sum engine row variances; totals are the engine&apos;s. Axis starts at{' '}
-          {money(geo.y.domain()[0], cur)}.
+          Department bars and totals come from the engine.
+          {geo.y.domain()[0] > 0 && ` Axis starts at ${money(geo.y.domain()[0], review.currency)}.`}
         </p>
       )}
     </section>

@@ -35,7 +35,10 @@ function Tile({ label, value, format, sub, tone, open }: TileProps) {
       {value === null ? (
         <span aria-hidden className="h-9 w-32 rounded-md bg-card-2" />
       ) : (
-        <span className="num text-4xl font-semibold leading-none text-fg" aria-hidden={open ? true : undefined}>
+        <span
+          className="num whitespace-nowrap text-[clamp(18px,1.5vw,28px)] font-semibold leading-none text-fg"
+          aria-hidden={open ? true : undefined}
+        >
           <CountUp value={value} format={format} />
         </span>
       )}
