@@ -124,6 +124,25 @@ class Totals(_Model):
     rows_included: int
 
 
+class DepartmentTotals(_Model):
+    """One department's lines of one line type. Sales expense and Sales revenue are separate entries."""
+
+    department: str
+    line_type: str
+    budget: Money
+    actual: Money
+    variance: Money
+    variance_percent: Percent | None
+    favourability: Favourability
+    prior_actual: Money | None
+    actual_change: Money | None
+    actual_change_percent: Percent | None
+    exceptions_count: int
+    rows_included: int
+    rows_excluded: int
+    row_keys: list[str]
+
+
 class Summary(_Model):
     # total_* follow §5 and are the expense totals: adding revenue to expenses gives a meaningless number.
     totals_basis: Literal["expense"] = "expense"
@@ -135,6 +154,8 @@ class Summary(_Model):
     rows_count: int
     rows_excluded: int
     by_line_type: dict[str, Totals]
+    # Workbook order. Expense entries sum exactly to total_budget/total_actual/total_variance.
+    by_department: list[DepartmentTotals]
 
 
 class InputLineage(_Model):
