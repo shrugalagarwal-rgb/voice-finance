@@ -9,19 +9,19 @@ App lives in `web/`. Spec: HANDOFF.md §11–14. Shared types: `web/src/lib/type
 - Do not commit.
 
 ## Order
-T01 first (lib + mocks). T02–T07 in parallel after T01. T08 last (wires everything).
+T01 first (lib + mocks). T02–T07 in parallel after T01. T08 last (wires everything). Then T10 (polling replaces SSE, HANDOFF change of 2026-11-28), then T09 (polish).
 
 ## Contract from T01 (other tasks import these exactly)
 `@/lib/store` → `useStore` (zustand hook). State fields:
 `status: 'idle'|'working'|'ready'|'error'`, `tool`, `lastUtterance`, `error`, `review: Review|null`,
 `drawerMetric: string|null`, `details: Details|null`, `detailsLoading: boolean`, `drawerRefusal: Refusal|null`,
-`report: Report|null`, `selectedMetric: string|null`, `toasts: Toast[]`, `retry: (() => void)|null`.
+`report: Report|null`, `selectedMetric: string|null`, `toasts: Toast[]`, `retry: (() => void)|null`, `connection: 'connecting'|'open'|'offline'` (T08).
 Actions: `apply(event, payload)`, `openDrawer(metric)`, `closeDrawer()`, `select(metric|null)`, `clearReport()`, `dismissToast(id)`, `reset()`.
-`Toast = { id: string; kind: 'refusal'|'error'; message: string }`.
+`Toast = { id: string; kind: 'refusal'|'error'; message: string; retry?: () => void }`.
 
-`@/lib/api` → `runReview()`, `openDetails(metric)`, `runReport(audience = 'CFO')`, `loadState()`. They update the store themselves (click fallback = same result as voice). Components call these, never `fetch`.
+`@/lib/api` → `runReview()`, `openDetails(metric)`, `runReport(audience = 'CFO')`. They update the store themselves (click fallback = same result as voice). Components call these, never `fetch`. (`loadState` removed in T10: the first poll hydrates.)
 
-`@/lib/events` → `connectEvents(): () => void` (SSE, or mock replay when `?mock=1`), `isMock(): boolean`.
+`@/lib/poll` (T10, replaces `@/lib/events`) → `startPolling(): () => void` (polls `GET /api/state` every 1 s, or mock replay when `?mock=1`), `isMock(): boolean`.
 
 `@/lib/format` → `toNum`, `money`, `bn`, `pct`, `pts`, `perShare`, `fmtValue`, `fmtChange`, `fmtPct`, `arrow`, `metricLabel`, `segmentMetric` (signatures in T01.md).
 

@@ -75,7 +75,17 @@ export interface Refusal {
   message: string
 }
 
-// SSE event name -> payload (HANDOFF §9)
+// GET /api/state, polled every 1 s (HANDOFF §9, polling replaces SSE). `seq` grows on every action; lower seq = server restarted.
+export interface StateSnapshot {
+  seq: number
+  event: { [K in EventName]: { type: K; payload: EventMap[K] } }[EventName] | null
+  review: Review | null
+  drawer_metric: string | null
+  details?: Details | null
+  report?: Report | null
+}
+
+// Event type -> payload (HANDOFF §9)
 export interface EventMap {
   listening: { tool: string; utterance?: string }
   'review.ready': Review

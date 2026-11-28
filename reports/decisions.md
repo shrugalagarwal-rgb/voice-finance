@@ -20,3 +20,10 @@
 - **T05:** "Working…" uses an opacity pulse rather than a shimmer, because a shimmer needs CSS in `index.css`. Revisit at polish time.
 - **Contrast token:** added `--down-fg: #F87171` (Tailwind `text-down-fg`) for red text. `--down` #EF4444 measures 3.89:1 on `--card-2`, which fails the §12 4.5:1 rule. `--down-fg` measures 6.72 on card and 5.29 on card-2. All other tokens pass on both surfaces. Bars, icons and borders keep `--down`.
 - **T05:** the runtime reduced-motion toggle (P3) was skipped. The CSS guard covers CSS animations, and the motion hook reads the preference at mount, which is acceptable for a demo.
+
+## HANDOFF change of 2026-11-28 (polling)
+- The user chose "Polling, then T09". HANDOFF.md edits committed as written (783819e).
+- T10 replaces `lib/events.ts` (SSE) with `lib/poll.ts`. `decide()` lives in a pure `poll-logic.ts` so `npm run check` covers it with Node. The click path records the applied event key, so the next poll doesn't replay a result it already showed (no double "Working…").
+- `StateSnapshot` added to `types.ts` by the manager (`{seq, event, review, drawer_metric, details?, report?}` from §9).
+- T09 §13b item 15 conflicts with T06: `role="img"` would hide the focusable bars, so we keep `role="group"`. PNG og image and apple-touch-icon can't be produced without image tools; they go under Needs input.
+- Excel / `demo_co` labels (§4b, P1, "cut first if behind") are not scheduled: the backend has to ship it first.
