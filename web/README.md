@@ -17,6 +17,12 @@ Open http://localhost:5173. Other devices on the same network can use `http://<m
 - **No backend:** open http://localhost:5173/?mock=1 for the clean demo workbook, or `/?mock=issues` for the workbook with data problems. Both replay the real engine sample output.
 - **Checks:** `npm run check` (formatter and polling self-checks), `npx oxlint src`.
 
+## Deploy to Vercel (mock mode)
+
+- **Root directory:** `web`. `vercel.json` sets the build (`npm run build`, output `dist`) and an SPA rewrite, so unknown routes show the app's 404 page.
+- **Environment variable:** `VITE_FORCE_MOCK=1` (build time). The deployed site then runs on the bundled engine samples, exactly like `?mock=1`, and shows the MOCK badge. `?mock=issues` still selects the with-issues workbook.
+- **Without the variable,** the build is unchanged and calls the live API at `/api` (the local setup above).
+
 ---
 
 # React + TypeScript + Vite (template notes)

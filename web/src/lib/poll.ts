@@ -10,7 +10,8 @@ const REQUEST_TIMEOUT_MS = 3000
 const MIN_WORKING_MS = 400
 
 export function isMock(): boolean {
-  return new URLSearchParams(location.search).has('mock')
+  // VITE_FORCE_MOCK=1 at build time (Vercel demo) = always mock; otherwise only ?mock=… turns it on.
+  return import.meta.env.VITE_FORCE_MOCK === '1' || new URLSearchParams(location.search).has('mock')
 }
 
 let prev: Prev = { seq: null, pending: null }
