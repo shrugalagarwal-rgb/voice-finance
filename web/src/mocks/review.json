@@ -1,0 +1,413 @@
+{
+  "review_id": "mock-0001",
+  "company": "NVIDIA",
+  "q_base": "Q2 FY2027",
+  "q_actual": "Q3 FY2027",
+  "kpis": [
+    {
+      "metric": "revenue",
+      "base": {
+        "metric": "revenue",
+        "value": "40000000000",
+        "unit": "USD",
+        "period": "Q2 FY2027",
+        "period_start": "2026-04-27",
+        "period_end": "2026-07-26",
+        "source": "xbrl",
+        "xbrl_tag": "Revenues",
+        "accn": "0000000000-26-000002",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
+        "formula": null,
+        "inputs": [],
+        "restated": false
+      },
+      "actual": {
+        "metric": "revenue",
+        "value": "46700000000",
+        "unit": "USD",
+        "period": "Q3 FY2027",
+        "period_start": "2026-07-27",
+        "period_end": "2026-10-25",
+        "source": "xbrl",
+        "xbrl_tag": "Revenues",
+        "accn": "0000000000-26-000003",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
+        "formula": null,
+        "inputs": [],
+        "restated": false
+      },
+      "abs_change": "6700000000",
+      "pct_change": "16.7500",
+      "material": true,
+      "direction": "up",
+      "driver_quote": "MOCK QUOTE: Data Center revenue grew on strong demand for our accelerated computing platform. (10-Q p. 00)"
+    },
+    {
+      "metric": "gross_margin_pct",
+      "base": {
+        "metric": "gross_margin_pct",
+        "value": "72.00000",
+        "unit": "pct",
+        "period": "Q2 FY2027",
+        "period_start": "2026-04-27",
+        "period_end": "2026-07-26",
+        "source": "manual",
+        "xbrl_tag": null,
+        "accn": "0000000000-26-000002",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
+        "formula": "GrossProfit / Revenues × 100",
+        "inputs": [
+          "gross_profit",
+          "revenue"
+        ],
+        "restated": false
+      },
+      "actual": {
+        "metric": "gross_margin_pct",
+        "value": "73.44754",
+        "unit": "pct",
+        "period": "Q3 FY2027",
+        "period_start": "2026-07-27",
+        "period_end": "2026-10-25",
+        "source": "manual",
+        "xbrl_tag": null,
+        "accn": "0000000000-26-000003",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
+        "formula": "GrossProfit / Revenues × 100",
+        "inputs": [
+          "gross_profit",
+          "revenue"
+        ],
+        "restated": false
+      },
+      "abs_change": "1.44754",
+      "pct_change": "2.0105",
+      "material": false,
+      "direction": "up",
+      "driver_quote": "MOCK QUOTE: Gross margin increased due to a favorable product mix. (10-Q p. 00)"
+    },
+    {
+      "metric": "operating_income",
+      "base": {
+        "metric": "operating_income",
+        "value": "24000000000",
+        "unit": "USD",
+        "period": "Q2 FY2027",
+        "period_start": "2026-04-27",
+        "period_end": "2026-07-26",
+        "source": "xbrl",
+        "xbrl_tag": "OperatingIncomeLoss",
+        "accn": "0000000000-26-000002",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
+        "formula": null,
+        "inputs": [],
+        "restated": false
+      },
+      "actual": {
+        "metric": "operating_income",
+        "value": "28800000000",
+        "unit": "USD",
+        "period": "Q3 FY2027",
+        "period_start": "2026-07-27",
+        "period_end": "2026-10-25",
+        "source": "xbrl",
+        "xbrl_tag": "OperatingIncomeLoss",
+        "accn": "0000000000-26-000003",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
+        "formula": null,
+        "inputs": [],
+        "restated": false
+      },
+      "abs_change": "4800000000",
+      "pct_change": "20.0000",
+      "material": true,
+      "direction": "up",
+      "driver_quote": null
+    },
+    {
+      "metric": "ebitda",
+      "base": {
+        "metric": "ebitda",
+        "value": "24600000000",
+        "unit": "USD",
+        "period": "Q2 FY2027",
+        "period_start": "2026-04-27",
+        "period_end": "2026-07-26",
+        "source": "manual",
+        "xbrl_tag": null,
+        "accn": "0000000000-26-000002",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
+        "formula": "OperatingIncomeLoss + D&A (6M YTD − 3M YTD)",
+        "inputs": [
+          "operating_income",
+          "d_and_a"
+        ],
+        "restated": false
+      },
+      "actual": {
+        "metric": "ebitda",
+        "value": "29500000000",
+        "unit": "USD",
+        "period": "Q3 FY2027",
+        "period_start": "2026-07-27",
+        "period_end": "2026-10-25",
+        "source": "manual",
+        "xbrl_tag": null,
+        "accn": "0000000000-26-000003",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
+        "formula": "OperatingIncomeLoss + D&A (9M YTD − 6M YTD)",
+        "inputs": [
+          "operating_income",
+          "d_and_a"
+        ],
+        "restated": false
+      },
+      "abs_change": "4900000000",
+      "pct_change": "19.9187",
+      "material": true,
+      "direction": "up",
+      "driver_quote": null
+    },
+    {
+      "metric": "net_income",
+      "base": {
+        "metric": "net_income",
+        "value": "20000000000",
+        "unit": "USD",
+        "period": "Q2 FY2027",
+        "period_start": "2026-04-27",
+        "period_end": "2026-07-26",
+        "source": "xbrl",
+        "xbrl_tag": "NetIncomeLoss",
+        "accn": "0000000000-26-000002",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
+        "formula": null,
+        "inputs": [],
+        "restated": false
+      },
+      "actual": {
+        "metric": "net_income",
+        "value": "24000000000",
+        "unit": "USD",
+        "period": "Q3 FY2027",
+        "period_start": "2026-07-27",
+        "period_end": "2026-10-25",
+        "source": "xbrl",
+        "xbrl_tag": "NetIncomeLoss",
+        "accn": "0000000000-26-000003",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
+        "formula": null,
+        "inputs": [],
+        "restated": false
+      },
+      "abs_change": "4000000000",
+      "pct_change": "20.0000",
+      "material": true,
+      "direction": "up",
+      "driver_quote": null
+    },
+    {
+      "metric": "eps_diluted",
+      "base": {
+        "metric": "eps_diluted",
+        "value": "0.80",
+        "unit": "USD/share",
+        "period": "Q2 FY2027",
+        "period_start": "2026-04-27",
+        "period_end": "2026-07-26",
+        "source": "xbrl",
+        "xbrl_tag": "EarningsPerShareDiluted",
+        "accn": "0000000000-26-000002",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000002/",
+        "formula": null,
+        "inputs": [],
+        "restated": false
+      },
+      "actual": {
+        "metric": "eps_diluted",
+        "value": "0.96",
+        "unit": "USD/share",
+        "period": "Q3 FY2027",
+        "period_start": "2026-07-27",
+        "period_end": "2026-10-25",
+        "source": "xbrl",
+        "xbrl_tag": "EarningsPerShareDiluted",
+        "accn": "0000000000-26-000003",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
+        "formula": null,
+        "inputs": [],
+        "restated": false
+      },
+      "abs_change": "0.16000",
+      "pct_change": "20.0000",
+      "material": true,
+      "direction": "up",
+      "driver_quote": null
+    }
+  ],
+  "vs_guidance": [
+    {
+      "metric": "revenue",
+      "base": {
+        "metric": "revenue",
+        "value": "45000000000",
+        "unit": "USD",
+        "period": "Q3 FY2027",
+        "period_start": "2026-07-27",
+        "period_end": "2026-10-25",
+        "source": "guidance",
+        "xbrl_tag": null,
+        "accn": null,
+        "filing_url": "https://example.com/MOCK-cfo-commentary",
+        "formula": "midpoint of range",
+        "inputs": [],
+        "restated": false
+      },
+      "actual": {
+        "metric": "revenue",
+        "value": "46700000000",
+        "unit": "USD",
+        "period": "Q3 FY2027",
+        "period_start": "2026-07-27",
+        "period_end": "2026-10-25",
+        "source": "xbrl",
+        "xbrl_tag": "Revenues",
+        "accn": "0000000000-26-000003",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
+        "formula": null,
+        "inputs": [],
+        "restated": false
+      },
+      "abs_change": "1700000000",
+      "pct_change": "3.7778",
+      "material": true,
+      "direction": "up",
+      "driver_quote": null
+    },
+    {
+      "metric": "gross_margin_pct",
+      "base": {
+        "metric": "gross_margin_pct",
+        "value": "73.00000",
+        "unit": "pct",
+        "period": "Q3 FY2027",
+        "period_start": "2026-07-27",
+        "period_end": "2026-10-25",
+        "source": "guidance",
+        "xbrl_tag": null,
+        "accn": null,
+        "filing_url": "https://example.com/MOCK-cfo-commentary",
+        "formula": "midpoint of range",
+        "inputs": [],
+        "restated": false
+      },
+      "actual": {
+        "metric": "gross_margin_pct",
+        "value": "73.44754",
+        "unit": "pct",
+        "period": "Q3 FY2027",
+        "period_start": "2026-07-27",
+        "period_end": "2026-10-25",
+        "source": "manual",
+        "xbrl_tag": null,
+        "accn": "0000000000-26-000003",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/1045810/000000000026000003/",
+        "formula": "GrossProfit / Revenues × 100",
+        "inputs": [
+          "gross_profit",
+          "revenue"
+        ],
+        "restated": false
+      },
+      "abs_change": "0.44754",
+      "pct_change": "0.6131",
+      "material": false,
+      "direction": "up",
+      "driver_quote": null
+    }
+  ],
+  "bridge": [
+    {
+      "label": "Q2 FY2027",
+      "value": "40000000000",
+      "kind": "total"
+    },
+    {
+      "label": "Data Center",
+      "value": "6000000000",
+      "kind": "delta"
+    },
+    {
+      "label": "Gaming",
+      "value": "500000000",
+      "kind": "delta"
+    },
+    {
+      "label": "Pro Visualization",
+      "value": "200000000",
+      "kind": "delta"
+    },
+    {
+      "label": "Automotive",
+      "value": "-100000000",
+      "kind": "delta"
+    },
+    {
+      "label": "Other",
+      "value": "100000000",
+      "kind": "delta"
+    },
+    {
+      "label": "Q3 FY2027",
+      "value": "46700000000",
+      "kind": "total"
+    }
+  ],
+  "tieouts": [
+    {
+      "name": "Revenue − COGS = Gross profit",
+      "lhs": "34300000000",
+      "rhs": "34300000000",
+      "diff": "0",
+      "passed": true,
+      "tolerance": "1000000"
+    },
+    {
+      "name": "R&D + SG&A = Total opex",
+      "lhs": "5500000000",
+      "rhs": "5500000000",
+      "diff": "0",
+      "passed": true,
+      "tolerance": "1000000"
+    },
+    {
+      "name": "Gross profit − Opex = Operating income",
+      "lhs": "28800000000",
+      "rhs": "28800000000",
+      "diff": "0",
+      "passed": true,
+      "tolerance": "1000000"
+    },
+    {
+      "name": "Σ segment revenue = Total revenue",
+      "lhs": "46700000000",
+      "rhs": "46700000000",
+      "diff": "0",
+      "passed": true,
+      "tolerance": "1000000"
+    },
+    {
+      "name": "Q3 YTD − H1 YTD = Q3 (D&A)",
+      "lhs": "700000000",
+      "rhs": "700000000",
+      "diff": "0",
+      "passed": true,
+      "tolerance": "1000000"
+    }
+  ],
+  "flags": [
+    "MOCK DATA: all numbers are fake",
+    "Guidance transcribed by hand"
+  ],
+  "spoken_summary": "Revenue up 16.8% to $46.7B, beat guidance by $1.7B. All five checks pass."
+}
