@@ -22,6 +22,7 @@ from .models import (
     CENT,
     CalculationStep,
     CalculationTrace,
+    DepartmentTotals,
     EngineWarning,
     InputLineage,
     PeriodComparison,
@@ -100,6 +101,13 @@ def _pct_text(d: Decimal | None, signed: bool = True) -> str:
 # ---------- core calculation ----------
 
 
+def _favourability(variance: Decimal, rule: VarianceRule) -> str:
+    if variance == 0:
+        return "on_budget"
+    unfav = variance > 0 if rule.unfavourable_when == "positive" else variance < 0
+    return "unfavourable" if unfav else "favourable"
+
+
 @dataclass
 class VarianceResult:
     variance: Decimal
@@ -173,11 +181,7 @@ def evaluate_variance(
             )
         )
 
-    if variance == 0:
-        fav = "on_budget"
-    else:
-        unfav = variance > 0 if rule.unfavourable_when == "positive" else variance < 0
-        fav = "unfavourable" if unfav else "favourable"
+    fav = _favourability(variance, rule)
     steps.append(
         CalculationStep(
             metric="favourability",
@@ -416,6 +420,53 @@ def _totals(rows: list[ReviewRow], rule: VarianceRule, compare: str | None, comp
     )
 
 
+def _department_totals(
+    rows: list[ReviewRow], rules: CompanyRules, compare: str | None, incomplete_groups: set[tuple[str, str | None]]
+) -> list[DepartmentTotals]:
+    """Per department and line type, same rules as _totals. Rows without a department or a known rule are skipped."""
+    groups: dict[tuple[str, str], list[ReviewRow]] = {}
+    for r in rows:
+        if r.department and rules.rule_for(r.line_type):
+            groups.setdefault((norm_label(r.department), r.line_type), []).append(r)  # type: ignore[arg-type]
+    out: list[DepartmentTotals] = []
+    for (dept_key, lt), members in groups.items():
+        rule = rules.rule_for(lt)
+        assert rule is not None
+        inc = [r for r in members if r.status != "excluded"]
+        budget = sum((r.budget for r in inc if r.budget is not None), ZERO)
+        actual = sum((r.actual for r in inc if r.actual is not None), ZERO)
+        variance = rule.variance(actual, budget)
+        prior_actual = change = change_pct = None
+        if (
+            compare
+            and inc
+            and (dept_key, lt) not in incomplete_groups
+            and all(r.prior is not None and r.prior.status in ("ok", "warning") for r in inc)
+        ):
+            prior_actual = sum((r.prior.actual for r in inc if r.prior and r.prior.actual is not None), ZERO)
+            change = actual - prior_actual
+            change_pct = change / prior_actual * HUNDRED if prior_actual != 0 else None
+        out.append(
+            DepartmentTotals(
+                department=members[0].department,  # type: ignore[arg-type]
+                line_type=lt,
+                budget=budget,
+                actual=actual,
+                variance=variance,
+                variance_percent=variance / budget * HUNDRED if budget != 0 else None,
+                favourability=_favourability(variance, rule),  # type: ignore[arg-type]
+                prior_actual=prior_actual,
+                actual_change=change,
+                actual_change_percent=change_pct,
+                exceptions_count=sum(r.is_exception for r in inc),
+                rows_included=len(inc),
+                rows_excluded=len(members) - len(inc),
+                row_keys=[r.row_key for r in members],
+            )
+        )
+    return out
+
+
 def _review_id(company_id: str, period: str, compare: str | None, loaded: LoadedRules, wb: WorkbookData) -> str:
     payload = {
         "company_id": company_id,
@@ -489,11 +540,13 @@ def build_review(wb: WorkbookData, loaded: LoadedRules, company_id: str, period:
     # Line types whose compare-period total would be incomplete: a compare line with no usable
     # current-period match is not in any current row, so it would silently drop out of the sum.
     incomplete: set[str | None] = set()
+    incomplete_groups: set[tuple[str, str | None]] = set()
     if prev:
         usable_cur = {r.row_key for r in rows if r.status != "excluded"}
         for l in prev.lines:
             if l.row_key not in usable_cur or l.blocked:
                 incomplete.add(l.line_type)
+                incomplete_groups.add((norm_label(l.department or ""), l.line_type))
         cur_keys = {l.row_key for l in cur.lines}
         for l in prev.lines:
             if l.row_key not in cur_keys:
@@ -537,6 +590,7 @@ def build_review(wb: WorkbookData, loaded: LoadedRules, company_id: str, period:
         rows_count=len(rows),
         rows_excluded=sum(r.status == "excluded" for r in rows),
         by_line_type=by_type,
+        by_department=_department_totals(rows, rules, compare, incomplete_groups),
     )
     n_warn = sum(w.severity != "info" for w in warnings)
     return Review(
