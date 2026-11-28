@@ -34,6 +34,7 @@ trace = trace_calculation(review, "variance", "marketing|advertising")
 - **Top level.** Everything in §5 is kept. Added: `company_id`, `headline`, `exceptions` (row keys, largest |variance| first), `inputs` (file names, sha256 hashes, rules version, engine version).
 - **`status`.** Either `"complete"` or `"complete_with_warnings"`. Info-level notes alone don't change it.
 - **`summary`.** `total_*` are the **expense** totals (`totals_basis: "expense"`). Revenue totals are in `summary.by_line_type.revenue`. Adding revenue to expenses would give a meaningless number.
+- **`summary.by_department[]`.** One entry per department and line type, in workbook order (Sales expense and Sales revenue are separate). Fields: `department`, `line_type`, `budget`, `actual`, `variance`, `variance_percent`, `favourability`, `prior_actual`, `actual_change`, `actual_change_percent`, `exceptions_count`, `rows_included`, `rows_excluded`, `row_keys`. Excluded rows are counted, not summed. The Q2 fields are `null` unless every line in the department has a usable Q2 match. Expense entries always add up to `total_budget` / `total_actual` / `total_variance`, so the UI needs no arithmetic for department bars.
 - **`rows[]`.** Each row also has:
   - `line_type`, `rule_id`, `status` (`ok | warning | excluded`) and `exception_reason`
   - `source.row`
