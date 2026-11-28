@@ -1,3 +1,9 @@
+"""VoiceOS MCP server. Calls the Voice Finance API; never calculates anything itself.
+
+What it says back is the engine's own text (`headline`, `explanation`), so the spoken
+answer and the dashboard always agree.
+"""
+
 import os
 
 import httpx
@@ -8,15 +14,12 @@ API = os.environ.get("VOICE_FINANCE_API", "http://localhost:8000")
 mcp = FastMCP("voice-finance")
 
 
-def _money(n) -> str:
-    return f"{'-' if n < 0 else ''}${abs(n):,.0f}"
-
-
 def _err(r: httpx.Response) -> str:
     try:
-        return r.json().get("detail", r.text)
+        body = r.json()
     except ValueError:
         return r.text
+    return body.get("message") or body.get("detail") or r.text
 
 
 @mcp.tool()
@@ -31,43 +34,27 @@ def run_budget_variance_review(period: str = "Q3", compare_period: str = "Q2", c
     except httpx.HTTPError as e:
         return f"Could not reach the Voice Finance backend: {e}"
     if r.status_code != 200:
-        return f"Review failed: {_err(r)}"
+        return f"Review not run: {_err(r)}"
     rv = r.json()
-    s = rv["summary"]
-    exc = sorted((x for x in rv["rows"] if x["is_exception"]), key=lambda x: -abs(x["variance"]))
-    lines = [f"{rv['company']} {rv['period']} review (vs {rv['compare_period']}), review id {rv['review_id']}.",
-             f"Expenses: budget {_money(s['total_budget'])}, actual {_money(s['total_actual'])}, "
-             f"variance {_money(s['total_variance'])}. {s['exceptions_count']} material exceptions:"]
-    for x in exc[:5]:
-        lines.append(f"- {x['department']} {x['category']}: {_money(x['variance'])} "
-                     f"({x['variance_percent']}%), {x['favourability']}")
-    lines.append("The full table is on the dashboard. All numbers were calculated in code; do not recalculate them.")
-    return "\n".join(lines)
+    return (f"{rv['headline']}\nReview id {rv['review_id']}. The full table is on the dashboard. "
+            "All numbers were calculated in code; read them as given and do not recalculate them.")
 
 
 @mcp.tool()
 def get_variance_details(department: str, category: str, review_id: str = "latest") -> str:
-    """Show the source figures behind one variance from the latest budget review: the formula, the
-    input values, the workbook sheet and cells, and the contributing transactions. Use for follow-ups
-    like 'why is marketing advertising over budget' or 'show me the source figures for sales travel'."""
+    """Show the source figures behind one line of the latest budget review: input values, formula,
+    the rule that flagged it, and the workbook sheet and cells. Opens the line on the dashboard.
+    Use for follow-ups like 'why is marketing advertising over budget' or 'show me the source figures'."""
     try:
         r = httpx.get(f"{API}/api/review/{review_id}/details", timeout=15,
                       params={"department": department, "category": category})
     except httpx.HTTPError as e:
         return f"Could not reach the Voice Finance backend: {e}"
     if r.status_code != 200:
-        return f"Could not get details: {_err(r)}"
+        return f"No details: {_err(r)}"
     d = r.json()
-    row, c, src = d["row"], d["calculation"], d["source"]
-    lines = [f"{row['department']} {row['category']}, {d['period']}: budget {_money(row['budget'])}, "
-             f"actual {_money(row['actual'])}, variance {_money(row['variance'])} ({row['variance_percent']}%).",
-             f"Formula: {c['formula']} (rule {c['rule_id']}).",
-             f"Source: {src['file']}, sheet '{src['sheet']}', budget cell {src['budget_cell']}, actual cell {src['actual_cell']}."]
-    if d["transactions"]:
-        lines.append("Contributing transactions:")
-        lines += [f"- {t['id']} {t['date']} {t['description']}: {_money(t['amount'])}" for t in d["transactions"]]
-    lines.append("These show which amounts make up the variance, not the business reason for it.")
-    return "\n".join(lines)
+    return (f"{d['explanation']}\nOpened on the dashboard. These figures show which amounts make up the "
+            "variance, not the business reason for it.")
 
 
 if __name__ == "__main__":
