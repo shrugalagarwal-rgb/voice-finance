@@ -205,7 +205,7 @@ export function Waterfall() {
                       strokeDasharray="4 4"
                       style={{ stroke: 'var(--guide)' }}
                     />
-                    <text x={geo.right + 6} y={geo.y(guide) + 4} fontSize={12} style={{ fill: 'var(--guide)' }}>
+                    <text x={geo.right + 6} y={geo.y(guide) - 6} fontSize={12} style={{ fill: 'var(--guide)' }}>
                       Guidance {bn(guide, false)}
                     </text>
                   </g>

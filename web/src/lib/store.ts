@@ -24,6 +24,7 @@ export interface StoreState {
   selectedMetric: string | null
   toasts: Toast[]
   retry: (() => void) | null
+  connection: 'connecting' | 'open' | 'offline'
 }
 
 export interface StoreActions {
@@ -52,6 +53,7 @@ const initial: StoreState = {
   selectedMetric: null,
   toasts: [],
   retry: null,
+  connection: 'connecting',
 }
 
 // Filled by api.ts at import time. Store never imports api, which imports store.
@@ -62,6 +64,13 @@ export const retryByTool: Record<string, (() => void) | undefined> = {}
 let requested: string | null = null
 let suppressed = false
 const accepts = (metric: string) => (requested !== null ? metric === requested : !suppressed)
+
+// `epoch` bumps on reset(); `dataVersion` bumps when a review, details or report is applied.
+// api.ts and events.ts compare these to drop results that a reset or a newer event has overtaken.
+let epoch = 0
+let dataVersion = 0
+export const currentEpoch = (): number => epoch
+export const currentClock = (): string => `${epoch}:${dataVersion}`
 
 let toastSeq = 0
 const TOAST_DEDUPE_MS = 1500
@@ -97,11 +106,13 @@ export const useStore = create<Store>()((set) => ({
         return
       }
       case 'review.ready':
+        dataVersion++
         set({ review: payload as EventMap['review.ready'], status: 'ready' })
         return
       case 'details.open': {
         const p = payload as EventMap['details.open']
         if (!accepts(p.variance.metric)) return
+        dataVersion++
         set({
           details: p,
           drawerMetric: p.variance.metric,
@@ -113,7 +124,18 @@ export const useStore = create<Store>()((set) => ({
         return
       }
       case 'report.ready':
-        set({ report: payload as EventMap['report.ready'], status: 'ready' })
+        // The report takes the full width, so a drawer left open would cover it.
+        dataVersion++
+        requested = null
+        suppressed = true
+        set({
+          report: payload as EventMap['report.ready'],
+          status: 'ready',
+          drawerMetric: null,
+          details: null,
+          drawerRefusal: null,
+          detailsLoading: false,
+        })
         return
       case 'refusal': {
         const p = payload as EventMap['refusal']
@@ -156,9 +178,11 @@ export const useStore = create<Store>()((set) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
   reset: () => {
+    epoch++
     requested = null
     suppressed = false
     recentToasts.clear()
-    set({ ...initial })
+    // The connection is not screen state: the stream stays open across a reset.
+    set((s) => ({ ...initial, connection: s.connection }))
   },
 }))

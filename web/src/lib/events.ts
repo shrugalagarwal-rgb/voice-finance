@@ -1,4 +1,4 @@
-import { useStore } from './store'
+import { currentEpoch, useStore, type Store } from './store'
 import { mockDetails } from '../mocks/details'
 import review from '../mocks/review.json'
 import report from '../mocks/report.json'
@@ -23,6 +23,7 @@ function streamSse(): () => void {
     es = new EventSource('/api/events')
     es.onopen = () => {
       delay = 1000
+      useStore.setState({ connection: 'open' })
     }
     for (const name of NAMES) {
       es.addEventListener(name, (e) => {
@@ -40,6 +41,8 @@ function streamSse(): () => void {
     }
     // The browser retries on its own while CONNECTING; we only restart when it gives up (CLOSED).
     es.onerror = () => {
+      // Offline while the browser retries (CONNECTING) and after it gives up (CLOSED).
+      useStore.setState({ connection: 'offline' })
       if (es?.readyState !== EventSource.CLOSED) return
       timer = setTimeout(open, delay)
       delay = Math.min(delay * 2, 10_000)
@@ -55,7 +58,12 @@ function streamSse(): () => void {
 
 // ?mock=1: replay the SSE sequence from HANDOFF §14 on timers, no network.
 function replayMock(): () => void {
-  const apply = useStore.getState().apply
+  useStore.setState({ connection: 'open' })
+  // reset() bumps the epoch; late replay steps from the old run are then dropped.
+  const e0 = currentEpoch()
+  const apply: Store['apply'] = (event, payload) => {
+    if (currentEpoch() === e0) useStore.getState().apply(event, payload)
+  }
   const dc = mockDetails('data_center_revenue')
   const timers = [
     setTimeout(
