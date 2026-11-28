@@ -10,8 +10,8 @@ import { TopBar } from '@/components/TopBar'
 import { VarianceTable } from '@/components/VarianceTable'
 import { Waterfall } from '@/components/Waterfall'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { loadState, openDetails, runReport, runReview } from '@/lib/api'
-import { connectEvents } from '@/lib/events'
+import { openDetails, runReport, runReview } from '@/lib/api'
+import { startPolling } from '@/lib/poll'
 import { useStore } from '@/lib/store'
 
 const KPIS = ['revenue', 'gross_margin_pct', 'operating_income', 'ebitda']
@@ -40,15 +40,7 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false)
   const [keysOn, setKeysOn] = useState(readShortcutPref)
 
-  useEffect(() => {
-    const ac = new AbortController()
-    void loadState(ac.signal)
-    const stop = connectEvents()
-    return () => {
-      ac.abort()
-      stop()
-    }
-  }, [])
+  useEffect(() => startPolling(), [])
 
   // Same guards as the command bar buttons, so keys and clicks agree.
   useEffect(() => {

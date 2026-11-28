@@ -21,7 +21,8 @@ Actions: `apply(event, payload)`, `openDrawer(metric)`, `closeDrawer()`, `select
 
 `@/lib/api` → `runReview()`, `openDetails(metric)`, `runReport(audience = 'CFO')`. They update the store themselves (click fallback = same result as voice). Components call these, never `fetch`. (`loadState` removed in T10: the first poll hydrates.)
 
-`@/lib/poll` (T10, replaces `@/lib/events`) → `startPolling(): () => void` (polls `GET /api/state` every 1 s, or mock replay when `?mock=1`), `isMock(): boolean`.
+`@/lib/poll` (T10, replaces `@/lib/events`) → `startPolling(): () => void` (polls `GET /api/state` every 1 s, or mock replay when `?mock=1`), `isMock(): boolean`, `markApplied(key)` (api.ts only).
+`@/lib/poll-logic` (pure, Node-testable) → `decide(prev, snap)`, `keyOf(type, payload)`, types `Prev`, `Action`.
 
 `@/lib/format` → `toNum`, `money`, `bn`, `pct`, `pts`, `perShare`, `fmtValue`, `fmtChange`, `fmtPct`, `arrow`, `metricLabel`, `segmentMetric` (signatures in T01.md).
 

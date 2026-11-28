@@ -1,5 +1,5 @@
-import { currentClock, currentEpoch, useStore, retryByTool } from './store'
-import { isMock } from './events'
+import { beginLocal, currentEpoch, endLocal, retryByTool, useStore } from './store'
+import { isMock } from './poll'
 import { mockDetails, type NotInFiling } from '../mocks/details'
 import review from '../mocks/review.json'
 import report from '../mocks/report.json'
@@ -34,9 +34,11 @@ let detailsSeq = 0
 let lastMetric = 'data_center_revenue'
 
 // A request that outlives reset() must not repopulate the screen. Compare the epoch before applying.
+// beginLocal/endLocal keep poll snapshots from overwriting the result while the request is in flight.
 export async function runReview(): Promise<void> {
   start('run_variance_review')
   const e0 = currentEpoch()
+  beginLocal()
   try {
     const r = isMock()
       ? await wait(review as Review)
@@ -44,6 +46,8 @@ export async function runReview(): Promise<void> {
     if (currentEpoch() === e0) useStore.getState().apply('review.ready', r)
   } catch (e) {
     if (currentEpoch() === e0) fail(e)
+  } finally {
+    endLocal()
   }
 }
 
@@ -53,6 +57,7 @@ export async function openDetails(metric: string): Promise<void> {
   lastMetric = metric
   start('get_variance_details')
   useStore.getState().openDrawer(metric)
+  beginLocal()
   try {
     const r: Details | NotInFiling = isMock()
       ? await wait(mockDetails(metric))
@@ -70,12 +75,15 @@ export async function openDetails(metric: string): Promise<void> {
     if (seq !== detailsSeq || currentEpoch() !== e0) return
     useStore.getState().closeDrawer() // a skeleton must not stay up after a failed request
     fail(e)
+  } finally {
+    endLocal()
   }
 }
 
 export async function runReport(audience = 'CFO'): Promise<void> {
   start('generate_review_report')
   const e0 = currentEpoch()
+  beginLocal()
   try {
     const r = isMock()
       ? await wait(report as Report)
@@ -83,32 +91,8 @@ export async function runReport(audience = 'CFO'): Promise<void> {
     if (currentEpoch() === e0) useStore.getState().apply('report.ready', r)
   } catch (e) {
     if (currentEpoch() === e0) fail(e)
-  }
-}
-
-// Restores what the backend remembers after a page refresh. Errors are swallowed: the backend may be down.
-// The snapshot is dropped if any review/details/report was applied (SSE or click) or reset() ran while it loaded.
-export async function loadState(signal?: AbortSignal): Promise<void> {
-  if (isMock()) return
-  const clock = currentClock()
-  try {
-    const res = await fetch(`${BASE}/state`, { signal })
-    if (!res.ok) return
-    const s = (await res.json()) as {
-      review?: Review | null
-      drawer_metric?: string | null
-      details?: Details | null
-      report?: Report | null
-    }
-    if (signal?.aborted || currentClock() !== clock) return
-    const st = useStore.getState()
-    if (s.review) st.apply('review.ready', s.review)
-    // A report closes the drawer (see store), so the drawer restore only runs without one.
-    if (s.report) st.apply('report.ready', s.report)
-    else if (s.details) st.apply('details.open', s.details)
-    else if (s.drawer_metric) void openDetails(s.drawer_metric)
-  } catch {
-    // backend down or aborted on unmount; the page stays in its empty state
+  } finally {
+    endLocal()
   }
 }
 

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import type { Details, EventMap, EventName, Refusal, Report, Review } from './types'
+import type { Details, EventMap, EventName, Refusal, Report, Review, StateSnapshot } from './types'
+import { drawerAllowed } from './poll-logic'
 
 export type Status = 'idle' | 'working' | 'ready' | 'error'
 
@@ -25,10 +26,15 @@ export interface StoreState {
   toasts: Toast[]
   retry: (() => void) | null
   connection: 'connecting' | 'open' | 'offline'
+  // Internal (not in the contract). seq of the last snapshot poll.ts decided on, and the seq at which the user closed the drawer.
+  seq: number | null
+  dismissedSeq: number | null
 }
 
 export interface StoreActions {
   apply: <E extends EventName>(event: E, payload: EventMap[E]) => void
+  // Makes the screen match a snapshot: review, report, then drawer. clear = restart or first snapshot.
+  reconcile: (snap: StateSnapshot, clear: boolean) => void
   openDrawer: (metric: string) => void
   closeDrawer: () => void
   select: (metric: string | null) => void
@@ -54,6 +60,8 @@ const initial: StoreState = {
   toasts: [],
   retry: null,
   connection: 'connecting',
+  seq: null,
+  dismissedSeq: null,
 }
 
 // Filled by api.ts at import time. Store never imports api, which imports store.
@@ -65,19 +73,29 @@ let requested: string | null = null
 let suppressed = false
 const accepts = (metric: string) => (requested !== null ? metric === requested : !suppressed)
 
-// `epoch` bumps on reset(); `dataVersion` bumps when a review, details or report is applied.
-// api.ts and events.ts compare these to drop results that a reset or a newer event has overtaken.
+// `epoch` bumps on reset(); api.ts and mock replay compare it to drop results a reset has overtaken.
 let epoch = 0
-let dataVersion = 0
 export const currentEpoch = (): number => epoch
-export const currentClock = (): string => `${epoch}:${dataVersion}`
+
+// Local (click) requests in flight. Polls that overlap one, or start before one ends, are not applied.
+let localPending = 0
+let localClock = 0
+export const beginLocal = (): void => {
+  localPending++
+  localClock++
+}
+export const endLocal = (): void => {
+  localPending = Math.max(0, localPending - 1)
+  localClock++
+}
+export const localBusy = (): boolean => localPending > 0
+export const currentClock = (): number => localClock
 
 let toastSeq = 0
 const TOAST_DEDUPE_MS = 1500
 const recentToasts = new Map<string, number>()
 
-// The backend sends each event over SSE and in the REST response, so one failure can arrive twice.
-// Only an identical toast within TOAST_DEDUPE_MS is skipped; a later repeat failure still shows.
+// The poll and the REST response can both report the same failure, so one identical toast within TOAST_DEDUPE_MS is skipped.
 function pushToast(toasts: Toast[], kind: Toast['kind'], message: string, retry?: () => void): Toast[] {
   const key = `${kind}|${message}`
   const now = Date.now()
@@ -106,13 +124,11 @@ export const useStore = create<Store>()((set) => ({
         return
       }
       case 'review.ready':
-        dataVersion++
         set({ review: payload as EventMap['review.ready'], status: 'ready' })
         return
       case 'details.open': {
         const p = payload as EventMap['details.open']
         if (!accepts(p.variance.metric)) return
-        dataVersion++
         set({
           details: p,
           drawerMetric: p.variance.metric,
@@ -125,7 +141,6 @@ export const useStore = create<Store>()((set) => ({
       }
       case 'report.ready':
         // The report takes the full width, so a drawer left open would cover it.
-        dataVersion++
         requested = null
         suppressed = true
         set({
@@ -139,36 +154,65 @@ export const useStore = create<Store>()((set) => ({
         return
       case 'refusal': {
         const p = payload as EventMap['refusal']
-        if (!accepts(p.metric)) return
         set((s) => ({
           toasts: pushToast(s.toasts, 'refusal', `Not in filing: ${p.message}`),
-          ...(s.detailsLoading && s.drawerMetric === p.metric ? { drawerRefusal: p, detailsLoading: false } : {}),
+          ...(s.detailsLoading && s.drawerMetric === p.metric && accepts(p.metric)
+            ? { drawerRefusal: p, detailsLoading: false }
+            : {}),
           status: 'ready',
         }))
         return
       }
       case 'error': {
         const p = payload as EventMap['error']
-        set((s) => ({
-          status: 'error',
-          error: p.message,
-          toasts: pushToast(s.toasts, 'error', p.message, s.retry ?? undefined),
-        }))
+        // The retry is for the most recent command (any seq), so a poll error still gets one when its listening was missed.
+        set((s) => {
+          const retry = (s.tool && retryByTool[s.tool]) || null
+          return {
+            status: 'error',
+            error: p.message,
+            retry,
+            toasts: pushToast(s.toasts, 'error', p.message, retry ?? undefined),
+          }
+        })
         return
       }
     }
   },
 
+  reconcile: (snap, clear) =>
+    set((s) => {
+      const want = snap.details && snap.drawer_metric ? snap.drawer_metric : null
+      const open = want !== null && (want === s.drawerMetric || drawerAllowed(snap, s, clear))
+      const review = snap.review ?? null
+      const report = snap.report ?? null
+      const hasScreen = review !== null || report !== null || open
+      return {
+        review,
+        report,
+        drawerMetric: open ? want : null,
+        details: open ? (snap.details ?? null) : null,
+        selectedMetric: open ? want : s.selectedMetric,
+        detailsLoading: false,
+        drawerRefusal: open && s.drawerMetric === want ? s.drawerRefusal : null,
+        dismissedSeq: clear ? null : s.dismissedSeq,
+        // A snapshot ends a working state, unless a local click is still running.
+        status: s.status === 'working' && !localBusy() ? (hasScreen ? 'ready' : 'idle') : s.status,
+      }
+    }),
+
   openDrawer: (metric) => {
     requested = metric
     suppressed = false
+    localClock++
     set({ drawerMetric: metric, selectedMetric: metric, detailsLoading: true, details: null, drawerRefusal: null })
   },
 
   closeDrawer: () => {
     requested = null
     suppressed = true
-    set({ drawerMetric: null, details: null, drawerRefusal: null, detailsLoading: false })
+    localClock++
+    set((s) => ({ drawerMetric: null, details: null, drawerRefusal: null, detailsLoading: false, dismissedSeq: s.seq }))
   },
 
   select: (metric) => set({ selectedMetric: metric }),
@@ -179,10 +223,11 @@ export const useStore = create<Store>()((set) => ({
 
   reset: () => {
     epoch++
+    localClock++
     requested = null
     suppressed = false
     recentToasts.clear()
-    // The connection is not screen state: the stream stays open across a reset.
-    set((s) => ({ ...initial, connection: s.connection }))
+    // The connection is not screen state: polling continues across a reset. The seq is kept, so only a newer snapshot repopulates.
+    set((s) => ({ ...initial, connection: s.connection, seq: s.seq, dismissedSeq: s.seq }))
   },
 }))

@@ -27,3 +27,5 @@
 - `StateSnapshot` added to `types.ts` by the manager (`{seq, event, review, drawer_metric, details?, report?}` from §9).
 - T09 §13b item 15 conflicts with T06: `role="img"` would hide the focusable bars, so we keep `role="group"`. PNG og image and apple-touch-icon can't be produced without image tools; they go under Needs input.
 - Excel / `demo_co` labels (§4b, P1, "cut first if behind") are not scheduled: the backend has to ship it first.
+- **T10 rework after review:** the first version replayed `event` from each snapshot and de-duplicated by key. Codex found 3 P1 stale-data bugs: a restart left the old review on screen, a skipped poll put details next to the wrong review, and a poll still in flight undid a reset or a click. The fix makes the snapshot the source of truth (reconcile review/report/drawer to it). `event` now only drives transient UI: Working, toasts. Requests that were in flight during a local action are dropped, and a user-closed drawer stays closed at that seq.
+- **Accepted T10 deviations:** Offline shows after 2 failed polls (about 1–2 s); 3 s request timeout.

@@ -1,6 +1,6 @@
 import { CircleHelp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { isMock } from '@/lib/events'
+import { isMock } from '@/lib/poll'
 import { useStore, type StoreState } from '@/lib/store'
 import type { Review } from '@/lib/types'
 
@@ -33,10 +33,10 @@ const DOT: Record<'listening' | 'ready' | 'offline', { text: string; dot: string
   offline: { text: 'Offline', dot: 'bg-down' },
 }
 
-// Listening while a command runs; otherwise the SSE stream decides (events.ts), not request errors or navigator.onLine.
+// Offline wins over Listening: the poll decides the connection (poll.ts), not request errors or navigator.onLine.
 function indicator(status: StoreState['status'], connection: StoreState['connection']): keyof typeof DOT {
-  if (status === 'working') return 'listening'
-  return connection === 'offline' ? 'offline' : 'ready'
+  if (connection === 'offline') return 'offline'
+  return status === 'working' ? 'listening' : 'ready'
 }
 
 export function TopBar({ onHelp }: { onHelp: () => void }) {
