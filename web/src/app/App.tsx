@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ChecksPanel } from '@/components/ChecksPanel'
 import { CommandBar } from '@/components/CommandBar'
 import { KpiTile } from '@/components/KpiTile'
-import { ReportPanel } from '@/components/ReportPanel'
+import { NotFound } from '@/components/NotFound'
 import { ShortcutsOverlay } from '@/components/ShortcutsOverlay'
-import { SourceDrawer } from '@/components/SourceDrawer'
 import { Toasts } from '@/components/Toasts'
 import { TopBar } from '@/components/TopBar'
 import { VarianceTable } from '@/components/VarianceTable'
@@ -14,8 +13,53 @@ import { openDetails, runReport, runReview } from '@/lib/api'
 import { startPolling } from '@/lib/poll'
 import { useStore } from '@/lib/store'
 
+// Both sit off the first paint: the drawer opens on a click, the report after a review.
+// A failed chunk load falls back locally so it cannot blank the page.
+const SourceDrawer = lazy(() =>
+  import('@/components/SourceDrawer')
+    .then((m) => ({ default: m.SourceDrawer }))
+    .catch(() => ({ default: () => <></> })),
+)
+const ReportPanel = lazy(() =>
+  import('@/components/ReportPanel')
+    .then((m) => ({ default: m.ReportPanel }))
+    .catch(() => ({ default: ReportFailed })),
+)
+
 const KPIS = ['revenue', 'gross_margin_pct', 'operating_income', 'ebitda']
 const SHORTCUT_PREF = 'voice-finance.shortcuts'
+
+// No router: any path except the root (a trailing index.html is ignored) is the not-found screen.
+function isRootPath(pathname: string): boolean {
+  return pathname.replace(/index\.html$/, '') === '/'
+}
+const ON_ROOT = isRootPath(window.location.pathname)
+
+function ReportSkeleton() {
+  return (
+    <div className="h-full min-h-0 animate-pulse rounded-lg border border-border bg-card p-4">
+      <p role="status" className="sr-only">
+        Loading report…
+      </p>
+      <div aria-hidden>
+        <div className="h-4 w-40 rounded bg-card-2" />
+        <div className="mt-4 space-y-3">
+          <div className="h-3 w-full rounded bg-card-2" />
+          <div className="h-3 w-5/6 rounded bg-card-2" />
+          <div className="h-3 w-2/3 rounded bg-card-2" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ReportFailed() {
+  return (
+    <p role="alert" className="rounded-lg border border-border bg-card p-4 text-sm text-fg-muted">
+      Report failed to load. Retry from the command bar.
+    </p>
+  )
+}
 
 // Remembered per browser. Blocked or private storage falls back to on.
 function readShortcutPref(): boolean {
@@ -37,13 +81,25 @@ function saveShortcutPref(on: boolean): void {
 // Desktop (lg+) is one screen with no page scroll. Below lg the regions stack and the root scrolls.
 export default function App() {
   const report = useStore((s) => s.report)
+  const drawerMetric = useStore((s) => s.drawerMetric)
   const [helpOpen, setHelpOpen] = useState(false)
   const [keysOn, setKeysOn] = useState(readShortcutPref)
+  // Once opened, the drawer stays mounted so its close animation still plays.
+  const [drawerUsed, setDrawerUsed] = useState(drawerMetric !== null)
+  if (drawerMetric !== null && !drawerUsed) setDrawerUsed(true)
 
-  useEffect(() => startPolling(), [])
+  useEffect(() => (ON_ROOT ? startPolling() : undefined), [])
+
+  // SourceDrawer takes no focus-opener prop, so fetch its chunk once idle: the first open mounts at once and focus restores to the KPI.
+  useEffect(() => {
+    if (!ON_ROOT) return
+    const id = window.setTimeout(() => void import('@/components/SourceDrawer').catch(() => undefined), 0)
+    return () => window.clearTimeout(id)
+  }, [])
 
   // Same guards as the command bar buttons, so keys and clicks agree.
   useEffect(() => {
+    if (!ON_ROOT) return
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
       const t = e.target as HTMLElement | null
@@ -85,9 +141,12 @@ export default function App() {
     saveShortcutPref(on)
   }
 
+  if (!ON_ROOT) return <NotFound />
+
   return (
     <TooltipProvider>
       <div className="flex h-screen flex-col overflow-y-auto bg-bg text-fg lg:overflow-hidden">
+        <h1 className="sr-only">Voice Finance: hands-free earnings analyst</h1>
         <TopBar onHelp={() => setHelpOpen(true)} />
 
         <div className="shrink-0 px-3 pt-2 md:px-4 md:pt-3">
@@ -110,12 +169,22 @@ export default function App() {
           </div>
 
           <div className="min-h-0 lg:col-span-12 lg:row-start-3 lg:overflow-auto">
-            {report ? <ReportPanel /> : <VarianceTable />}
+            {report ? (
+              <Suspense fallback={<ReportSkeleton />}>
+                <ReportPanel />
+              </Suspense>
+            ) : (
+              <VarianceTable />
+            )}
           </div>
         </main>
 
         <ShortcutsOverlay open={helpOpen} onOpenChange={setHelpOpen} keysOn={keysOn} onKeysOnChange={changeKeysOn} />
-        <SourceDrawer />
+        {drawerUsed && (
+          <Suspense fallback={null}>
+            <SourceDrawer />
+          </Suspense>
+        )}
         <Toasts />
       </div>
     </TooltipProvider>

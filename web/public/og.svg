@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#020617"/>
+  <rect x="80" y="80" width="1040" height="470" rx="12" fill="#0E1223" stroke="#334155" stroke-width="2"/>
+  <circle cx="140" cy="158" r="10" fill="#22C55E"/>
+  <text x="164" y="166" font-family="Fira Sans, Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#F8FAFC">Voice Finance</text>
+  <text x="140" y="290" font-family="Fira Sans, Helvetica, Arial, sans-serif" font-size="68" font-weight="600" fill="#F8FAFC">Hands-free earnings analyst</text>
+  <text x="140" y="368" font-family="Fira Sans, Helvetica, Arial, sans-serif" font-size="32" fill="#94A3B8">Ask by voice. Every number traces to its source.</text>
+</svg>
