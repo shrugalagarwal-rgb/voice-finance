@@ -1,5 +1,5 @@
 {
-  "review_id": "review-698908a421f2",
+  "review_id": "review-922909dc6e10",
   "company_id": "demo_co",
   "company": "Demo Company",
   "period": "Q3",
@@ -37,7 +37,103 @@
         "actual_change_percent": -0.71,
         "rows_included": 2
       }
-    }
+    },
+    "by_department": [
+      {
+        "department": "Marketing",
+        "line_type": "expense",
+        "budget": 130000,
+        "actual": 168500,
+        "variance": 38500,
+        "variance_percent": 29.62,
+        "favourability": "unfavourable",
+        "prior_actual": 135000,
+        "actual_change": 33500,
+        "actual_change_percent": 24.81,
+        "exceptions_count": 1,
+        "rows_included": 2,
+        "rows_excluded": 0,
+        "row_keys": [
+          "marketing|advertising",
+          "marketing|events"
+        ]
+      },
+      {
+        "department": "Engineering",
+        "line_type": "expense",
+        "budget": 145000,
+        "actual": 164000,
+        "variance": 19000,
+        "variance_percent": 13.1,
+        "favourability": "unfavourable",
+        "prior_actual": 146000,
+        "actual_change": 18000,
+        "actual_change_percent": 12.33,
+        "exceptions_count": 1,
+        "rows_included": 2,
+        "rows_excluded": 0,
+        "row_keys": [
+          "engineering|salaries",
+          "engineering|cloud hosting"
+        ]
+      },
+      {
+        "department": "Operations",
+        "line_type": "expense",
+        "budget": 55000,
+        "actual": 49000,
+        "variance": -6000,
+        "variance_percent": -10.91,
+        "favourability": "favourable",
+        "prior_actual": 54000,
+        "actual_change": -5000,
+        "actual_change_percent": -9.26,
+        "exceptions_count": 0,
+        "rows_included": 2,
+        "rows_excluded": 0,
+        "row_keys": [
+          "operations|rent",
+          "operations|travel"
+        ]
+      },
+      {
+        "department": "Sales",
+        "line_type": "expense",
+        "budget": 20000,
+        "actual": 16500,
+        "variance": -3500,
+        "variance_percent": -17.5,
+        "favourability": "favourable",
+        "prior_actual": 21000,
+        "actual_change": -4500,
+        "actual_change_percent": -21.43,
+        "exceptions_count": 0,
+        "rows_included": 1,
+        "rows_excluded": 0,
+        "row_keys": [
+          "sales|commissions"
+        ]
+      },
+      {
+        "department": "Sales",
+        "line_type": "revenue",
+        "budget": 580000,
+        "actual": 560000,
+        "variance": -20000,
+        "variance_percent": -3.45,
+        "favourability": "unfavourable",
+        "prior_actual": 564000,
+        "actual_change": -4000,
+        "actual_change_percent": -0.71,
+        "exceptions_count": 2,
+        "rows_included": 2,
+        "rows_excluded": 0,
+        "row_keys": [
+          "sales|product revenue",
+          "sales|services revenue"
+        ]
+      }
+    ]
   },
   "rules_applied": [
     {
@@ -1109,7 +1205,7 @@
   "warnings": [],
   "inputs": {
     "workbook_file": "sample_company_q2_q3.xlsx",
-    "workbook_sha256": "c795fdc894b30ac40c566b05b9e2f0069b58b70ad6e9e7661250135de0fc002a",
+    "workbook_sha256": "f957b54a68a5680eed5a15dc1987c4e5b38529c5c5b843ff0dcd554c1c1e351a",
     "rules_file": "company_rules.json",
     "rules_sha256": "87d0e01ccf8073f4810351e068c94244825280bb88f347e7c9646c051511e4a4",
     "rules_version": "2026-11-28.1",

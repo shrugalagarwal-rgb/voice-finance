@@ -89,6 +89,24 @@ export interface Totals {
   rows_included: number
 }
 
+// One entry per department AND line type, workbook order. Expense entries sum to the summary totals (engine guarantee).
+export interface DepartmentTotals {
+  department: string
+  line_type: string
+  budget: Money
+  actual: Money
+  variance: Money
+  variance_percent: Percent | null
+  favourability: Favourability | null
+  prior_actual: Money | null
+  actual_change: Money | null
+  actual_change_percent: Percent | null
+  exceptions_count: number
+  rows_included: number
+  rows_excluded: number
+  row_keys: string[]
+}
+
 export interface Summary {
   totals_basis: 'expense' // total_* are EXPENSE totals; revenue lives in by_line_type.revenue
   total_budget: Money
@@ -99,6 +117,7 @@ export interface Summary {
   rows_count: number
   rows_excluded: number
   by_line_type: Record<string, Totals>
+  by_department: DepartmentTotals[]
 }
 
 export interface InputLineage {
@@ -137,7 +156,12 @@ export interface Details {
   row: ReviewRow
   rule: RuleApplied | null
   explanation: string // safe to show/speak as-is
+  // Optional Transactions sheet (engine "not done yet"); shape not fixed, so render keys generically when present.
+  transactions?: Record<string, string | number | null>[] | null
 }
+
+// GET /api/workbooks (Madhur's API, when live). Mock mode uses ['clean', 'with_issues'].
+export type WorkbookName = string
 
 export interface CalculationTrace {
   review_id: string

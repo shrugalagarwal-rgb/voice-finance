@@ -33,7 +33,7 @@ const review = { review_id: 'r1' } as Review
 const review2 = { review_id: 'r2' } as Review
 const details = { row: { row_key: 'marketing|advertising' } } as unknown as Details
 const report = { markdown: '', bullets: [{ text: 'Revenue up', fact_ids: [] }] } as Report
-const refusal: Refusal = { metric: 'eps_diluted', message: 'no XBRL mapping' }
+const refusal: Refusal = { metric: 'eps_diluted', message: 'row not in the workbook' }
 
 function snap(seq: number, event: StateSnapshot['event'], extra: Partial<StateSnapshot> = {}): StateSnapshot {
   return { seq, event, review: null, drawer_metric: null, ...extra }
