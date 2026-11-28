@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { ChecksPanel } from '@/components/ChecksPanel'
+import { ExceptionsPanel, RulesLine } from '@/components/ChecksPanel'
 import { CommandBar } from '@/components/CommandBar'
-import { KpiTile } from '@/components/KpiTile'
+import { KpiStrip } from '@/components/KpiTile'
 import { NotFound } from '@/components/NotFound'
 import { ShortcutsOverlay } from '@/components/ShortcutsOverlay'
 import { Toasts } from '@/components/Toasts'
@@ -9,7 +9,7 @@ import { TopBar } from '@/components/TopBar'
 import { VarianceTable } from '@/components/VarianceTable'
 import { Waterfall } from '@/components/Waterfall'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { openDetails, runReport, runReview } from '@/lib/api'
+import { openDetails, runReview } from '@/lib/api'
 import { startPolling } from '@/lib/poll'
 import { useStore } from '@/lib/store'
 
@@ -18,7 +18,7 @@ import { useStore } from '@/lib/store'
 const SourceDrawer = lazy(() =>
   import('@/components/SourceDrawer')
     .then((m) => ({ default: m.SourceDrawer }))
-    .catch(() => ({ default: () => <></> })),
+    .catch(() => ({ default: DrawerFailed })),
 )
 const ReportPanel = lazy(() =>
   import('@/components/ReportPanel')
@@ -26,7 +26,6 @@ const ReportPanel = lazy(() =>
     .catch(() => ({ default: ReportFailed })),
 )
 
-const KPIS = ['revenue', 'gross_margin_pct', 'operating_income', 'ebitda']
 const SHORTCUT_PREF = 'voice-finance.shortcuts'
 
 // No router: any path except the root (a trailing index.html is ignored) is the not-found screen.
@@ -56,7 +55,19 @@ function ReportSkeleton() {
 function ReportFailed() {
   return (
     <p role="alert" className="rounded-lg border border-border bg-card p-4 text-sm text-fg-muted">
-      Report failed to load. Retry from the command bar.
+      Report failed to load. Reload the page.
+    </p>
+  )
+}
+
+// Mounted only after a drawer was requested (drawerUsed), so the message shows once per failure.
+function DrawerFailed() {
+  return (
+    <p
+      role="status"
+      className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-md border border-border bg-card px-3 py-2 text-sm text-fg shadow-lg"
+    >
+      Sources failed to load. Reload the page.
     </p>
   )
 }
@@ -78,7 +89,7 @@ function saveShortcutPref(on: boolean): void {
   }
 }
 
-// Desktop (lg+) is one screen with no page scroll. Below lg the regions stack and the root scrolls.
+// Desktop (lg+) fits one screen (720 px minimum, then the root scrolls). Below lg the regions stack and the root scrolls.
 export default function App() {
   const report = useStore((s) => s.report)
   const drawerMetric = useStore((s) => s.drawerMetric)
@@ -114,22 +125,20 @@ export default function App() {
         setHelpOpen((open) => !open)
         return
       }
-      if (!keysOn || helpOpen || e.shiftKey) return
+      if (!keysOn || helpOpen) return
       const { status, review, selectedMetric } = useStore.getState()
       const working = status === 'working'
-      switch (e.key.toLowerCase()) {
-        case '1':
-          if (!working) void runReview()
-          break
-        case '2':
-          if (!working && review) void openDetails(selectedMetric ?? 'data_center_revenue')
-          break
-        case '3':
-          if (!working && review) void runReport()
-          break
-        case 'r':
-          useStore.getState().reset()
-          break
+      // e.code keeps 1/2 on the number row and numpad for any layout, with or without Shift.
+      const digit = e.code.replace(/^(Digit|Numpad)/, '')
+      if (digit === '1') {
+        if (!working) void runReview()
+      } else if (digit === '2') {
+        // Same row as the command bar's Sources button: the selected row, else the first exception.
+        const row = selectedMetric ?? review?.exceptions[0]
+        if (!working && review && row) void openDetails(row)
+      } else if (e.key === 'r' && !e.shiftKey) {
+        // Reset is destructive: plain R only (T08 decision), so Shift+R or caps-lock R can't wipe the screen.
+        useStore.getState().reset()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -145,30 +154,32 @@ export default function App() {
 
   return (
     <TooltipProvider>
-      <div className="flex h-screen flex-col overflow-y-auto bg-bg text-fg lg:overflow-hidden">
+      <div className="flex h-dvh flex-col overflow-auto bg-bg text-fg lg:min-h-[720px]">
         <h1 className="sr-only">Voice Finance: hands-free earnings analyst</h1>
         <TopBar onHelp={() => setHelpOpen(true)} />
 
         <div className="shrink-0 px-3 pt-2 md:px-4 md:pt-3">
-          <CommandBar />
+          <CommandBar keysOn={keysOn} />
         </div>
 
-        <main className="grid grid-cols-1 gap-2 px-3 py-2 md:gap-3 md:px-4 md:py-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)_clamp(160px,22vh,220px)] lg:gap-4">
-          <div className="grid grid-cols-2 gap-2 md:gap-3 lg:col-span-8 lg:row-start-1 lg:grid-cols-4 lg:gap-4">
-            {KPIS.map((m) => (
-              <KpiTile key={m} metric={m} />
-            ))}
+        <main className="grid grid-cols-1 gap-2 px-3 py-2 md:gap-3 md:px-4 md:py-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-[auto_minmax(0,1fr)_clamp(180px,26vh,240px)] lg:gap-4">
+          <div className="lg:col-span-8 lg:row-start-1">
+            <KpiStrip />
           </div>
 
-          <aside aria-label="Checks" className="flex min-h-0 flex-col lg:col-span-4 lg:row-span-2 lg:row-start-1">
-            <ChecksPanel />
+          <div className="flex min-h-0 flex-col gap-2 lg:col-span-8 lg:row-start-2">
+            <div className="h-80 min-h-0 lg:h-auto lg:flex-1">
+              <Waterfall />
+            </div>
+            <RulesLine />
+          </div>
+
+          <aside className="flex min-h-0 flex-col lg:col-span-4 lg:row-span-2 lg:row-start-1">
+            <ExceptionsPanel />
           </aside>
 
-          <div className="h-80 min-h-0 lg:col-span-8 lg:row-start-2 lg:h-auto">
-            <Waterfall />
-          </div>
-
-          <div className="min-h-0 lg:col-span-12 lg:row-start-3 lg:overflow-auto">
+          {/* One or the other, never both: VarianceTable's focus-on-mount relies on remounting after the report. */}
+          <div className="min-h-0 overflow-x-auto lg:col-span-12 lg:row-start-3 lg:overflow-auto">
             {report ? (
               <Suspense fallback={<ReportSkeleton />}>
                 <ReportPanel />

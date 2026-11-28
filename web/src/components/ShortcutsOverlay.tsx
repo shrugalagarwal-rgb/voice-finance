@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button'
 // Keys from HANDOFF §11.4. Esc closes this dialog (Base UI handles it); the source drawer handles its own Esc.
 const SHORTCUTS: [string, string][] = [
   ['1', 'Run review'],
-  ['2', 'Show sources for the selected bar'],
-  ['3', 'Draft the CFO report'],
+  ['2', 'Details for the selected row, or the first exception'],
   ['R', 'Reset the screen'],
   ['?', 'Show or hide this list'],
   ['Esc', 'Close this list or the sources drawer'],
@@ -62,7 +61,10 @@ export function ShortcutsOverlay({ open, onOpenChange, keysOn, onKeysOnChange }:
             ))}
           </dl>
           <label className="flex items-center justify-between gap-3 border-t border-border pt-3">
-            <span>Keyboard shortcuts: {keysOn ? 'on' : 'off'}</span>
+            <span>Keyboard shortcuts</span>
+            <span className="ml-auto text-fg-muted" aria-hidden>
+              {keysOn ? 'On' : 'Off'}
+            </span>
             <input
               type="checkbox"
               role="switch"

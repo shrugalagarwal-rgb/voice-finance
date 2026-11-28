@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { BookOpen, Check, FileText, Play, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Button } from '@/components/ui/button'
-import { openDetails, runReport, runReview } from '@/lib/api'
+import { openDetails, runReview } from '@/lib/api'
 import { useStore, type Status } from '@/lib/store'
 
-const HINT = 'Try: “Compare Q3 with Q2 and show key financial numbers”'
+const HINT = 'Try: Run our Q3 review'
 const LOOP = { duration: 1.2, repeat: Infinity, ease: 'easeInOut' } as const
 const STATUS_COLOR: Record<Status, string> = {
   idle: 'text-total',
@@ -17,10 +17,10 @@ const STATUS_COLOR: Record<Status, string> = {
 const AD_STYLE = 'aria-disabled:pointer-events-none aria-disabled:opacity-50'
 
 // Fixed 64 px row: every state uses the same height, so nothing shifts when the status changes.
-export function CommandBar() {
+// Button names start with the visible text: below md the short word shows, from md the full one (display:none is left out of the name).
+export function CommandBar({ keysOn }: { keysOn: boolean }) {
   const status = useStore((s) => s.status)
   const tool = useStore((s) => s.tool)
-  const lastUtterance = useStore((s) => s.lastUtterance)
   const error = useStore((s) => s.error)
   const review = useStore((s) => s.review)
   const selectedMetric = useStore((s) => s.selectedMetric)
@@ -40,8 +40,11 @@ export function CommandBar() {
   }, [status, working])
 
   const onRun = () => !working && void runReview()
-  const onSources = () => !working && review && void openDetails(selectedMetric ?? 'data_center_revenue')
-  const onReport = () => !working && review && void runReport()
+  // Same row as shortcut 2: the selected row, else the engine's first exception.
+  const target = review ? (selectedMetric ?? review.exceptions[0]) : undefined
+  const onSources = () => {
+    if (!working && target) void openDetails(target)
+  }
 
   return (
     <section
@@ -66,13 +69,11 @@ export function CommandBar() {
             </p>
           )}
           {status === 'ready' && (
-            <>
-              <p className="flex min-w-0 items-center gap-1.5 text-sm text-fg">
-                <Check aria-hidden className="size-4 shrink-0 text-up" />
-                <span className="truncate">{lastUtterance ? `“${lastUtterance}”` : (review?.headline ?? 'Ready')}</span>
-              </p>
-              {lastUtterance && review && <p className="truncate text-xs text-fg-muted">{review.headline}</p>}
-            </>
+            // Full headline stays in the DOM; `truncate` only clips it visually.
+            <p className="flex min-w-0 items-center gap-1.5 text-sm text-fg">
+              <Check aria-hidden className="size-4 shrink-0 text-up" />
+              <span className="truncate">{review?.headline ?? 'Ready'}</span>
+            </p>
           )}
           {status === 'error' && (
             <p className="flex min-w-0 items-center gap-1.5 text-sm text-down">
@@ -90,29 +91,20 @@ export function CommandBar() {
 
       <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
         <Button className={`rounded-md ${AD_STYLE}`} aria-disabled={working} onClick={onRun}>
-          <Play aria-hidden className="size-4 md:hidden" />
-          <span className="sr-only md:not-sr-only">Run review</span>
-          <kbd className="num rounded border border-current/30 px-1 text-xs opacity-80">1</kbd>
+          <span className="md:hidden">Run</span>
+          <span className="hidden md:inline">Run review</span>
+          {keysOn && <kbd className="num rounded border border-current/30 px-1 text-xs opacity-80">1</kbd>}
         </Button>
         <Button
           variant="outline"
           className={`rounded-md ${AD_STYLE}`}
-          aria-disabled={!review || working}
+          aria-disabled={!target || working}
+          title={target || working ? undefined : 'No exception to open'}
           onClick={onSources}
         >
-          <BookOpen aria-hidden className="size-4 md:hidden" />
-          <span className="sr-only md:not-sr-only">Show sources</span>
-          <kbd className="num rounded border border-border px-1 text-xs text-fg-muted">2</kbd>
-        </Button>
-        <Button
-          variant="outline"
-          className={`rounded-md ${AD_STYLE}`}
-          aria-disabled={!review || working}
-          onClick={onReport}
-        >
-          <FileText aria-hidden className="size-4 md:hidden" />
-          <span className="sr-only md:not-sr-only">Draft report</span>
-          <kbd className="num rounded border border-border px-1 text-xs text-fg-muted">3</kbd>
+          <span className="md:hidden">Sources</span>
+          <span className="hidden md:inline">Show sources</span>
+          {keysOn && <kbd className="num rounded border border-border px-1 text-xs text-fg-muted">2</kbd>}
         </Button>
       </div>
     </section>

@@ -4,10 +4,10 @@ import { isMock } from '@/lib/poll'
 import { useStore, type StoreState } from '@/lib/store'
 import type { Review } from '@/lib/types'
 
-// T12f sets the final chip text (`{company} · {compare_period}→{period} · {currency}`).
 function periodLabel(r: Review | null): string {
   if (!r) return 'Demo Company · pick two quarters'
-  return `${r.company} · ${r.compare_period ?? ''}→${r.period} · ${r.currency}`
+  const period = r.compare_period ? `${r.period} vs ${r.compare_period}` : r.period
+  return `${r.company} · ${period} · ${r.currency}`
 }
 
 const DOT: Record<'listening' | 'ready' | 'offline', { text: string; dot: string }> = {
@@ -44,7 +44,7 @@ export function TopBar({ onHelp }: { onHelp: () => void }) {
 
       <div className="flex shrink-0 items-center gap-3">
         {isMock() && <span className="num rounded-md border border-manual px-1.5 py-0.5 text-xs text-manual">MOCK</span>}
-        <p aria-live="polite" className="flex items-center gap-1.5 text-sm text-fg-muted">
+        <p className="flex items-center gap-1.5 text-sm text-fg-muted">
           <span aria-hidden className={`size-2 rounded-full ${conn.dot}`} />
           <span>{conn.text}</span>
         </p>
