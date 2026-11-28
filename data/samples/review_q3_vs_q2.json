@@ -1109,7 +1109,7 @@
   "warnings": [],
   "inputs": {
     "workbook_file": "sample_company_q2_q3.xlsx",
-    "workbook_sha256": "107380b0f9d7b8c7692ee53215f4a6a71aa94f06216c9abedb639dd0a2ae3ba8",
+    "workbook_sha256": "f957b54a68a5680eed5a15dc1987c4e5b38529c5c5b843ff0dcd554c1c1e351a",
     "rules_file": "company_rules.json",
     "rules_sha256": "87d0e01ccf8073f4810351e068c94244825280bb88f347e7c9646c051511e4a4",
     "rules_version": "2026-11-28.1",

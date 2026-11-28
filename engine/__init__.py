@@ -4,6 +4,7 @@ from .errors import EngineError
 from .finance_engine import (
     COMPANIES,
     ENGINE_VERSION,
+    WORKBOOKS,
     build_review,
     explain_row,
     find_row,
@@ -22,6 +23,7 @@ __all__ = [
     "Review",
     "ReviewRow",
     "VarianceDetails",
+    "WORKBOOKS",
     "build_review",
     "explain_row",
     "find_row",

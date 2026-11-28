@@ -51,7 +51,23 @@ DEMO_DATA: dict[str, list[Row]] = {
     ],
 }
 
-DEFAULT_PATH = Path(__file__).resolve().parent.parent / "data" / "sample_company_q2_q3.xlsx"
+# Same data plus two realistic problems, so the demo can show warnings instead of invented numbers:
+#   Engineering/Software Licences: new in Q3, budget 0, actual 12,000 -> variance % undefined,
+#     flagged on the amount test alone, zero_budget warning (Q2 row is 0/0).
+#   Operations/Utilities: Q3 actual not posted yet (blank) -> line excluded, missing_value warning.
+# Expected Q3: expense budget 350,000 + 0 = 350,000; actual 398,000 + 12,000 = 410,000; 5 exceptions.
+DEMO_WITH_ISSUES: dict[str, list[Row]] = {
+    "Q2": [*DEMO_DATA["Q2"], ("Engineering", "Software Licences", 0, 0, "Expense")],
+    "Q3": [
+        *DEMO_DATA["Q3"],
+        ("Engineering", "Software Licences", 0, 12000, "Expense"),
+        ("Operations", "Utilities", 6000, None, "Expense"),
+    ],
+}
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DEFAULT_PATH = DATA_DIR / "sample_company_q2_q3.xlsx"
+WITH_ISSUES_PATH = DATA_DIR / "sample_company_q2_q3_with_issues.xlsx"
 FIXED_TIME = datetime(2026, 11, 28, 0, 0, 0)
 
 
@@ -101,5 +117,5 @@ def build_workbook(
 
 
 if __name__ == "__main__":
-    out = build_workbook(DEFAULT_PATH)
-    print(f"wrote {out}")
+    for out in (build_workbook(DEFAULT_PATH), build_workbook(WITH_ISSUES_PATH, DEMO_WITH_ISSUES)):
+        print(f"wrote {out}")

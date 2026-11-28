@@ -57,6 +57,15 @@ trace = trace_calculation(review, "variance", "marketing|advertising")
   - Revenue: budget 580,000, actual 560,000, variance −20,000 (−3.45%)
   - Exceptions: Marketing/Advertising +40,000 (C5/D5), Sales/Product Revenue −32,000, Engineering/Cloud Hosting +16,000, Sales/Services Revenue +12,000
 
+### Second demo workbook: `data/sample_company_q2_q3_with_issues.xlsx`
+
+`run_review("demo_co", "Q3", "Q2", workbook="with_issues")`. This is the clean data plus two problems, for showing warnings on screen:
+- **Engineering/Software Licences:** budget 0, actual 12,000. Variance % is `null`, the line is flagged on the amount test alone, and there's a `zero_budget` warning.
+- **Operations/Utilities:** the Q3 actual is blank (cell D15). The line is excluded and the drill-down explains why. No number is invented.
+- **Expected result:** expense budget 350,000, actual 410,000, variance +60,000; 5 exceptions; 1 excluded line; status `complete_with_warnings`. Sample output: `data/samples/review_q3_vs_q2_with_issues.json`.
+
+`WORKBOOKS["demo_co"]` lists the named workbooks (`clean`, `with_issues`). The API can offer them as the "Load demo workbook" choice.
+
 ## Company rules (`data/company_rules.json`)
 
 - **Shape.** The §6 shape plus `rule_id`, `name`, `applies_to` (`expense|revenue`), `materiality_logic` and `version`.

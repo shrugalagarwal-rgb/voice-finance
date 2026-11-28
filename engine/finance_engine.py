@@ -45,7 +45,14 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 COMPANIES: dict[str, dict[str, Path]] = {
     "demo_co": {
         "rules": DATA_DIR / "company_rules.json",
-        "workbook": DATA_DIR / "sample_company_q2_q3.xlsx",
+        "workbook": DATA_DIR / "sample_company_q2_q3.xlsx",  # default
+    },
+}
+# Named demo workbooks per company, for a "load demo workbook" choice in the UI/API.
+WORKBOOKS: dict[str, dict[str, Path]] = {
+    "demo_co": {
+        "clean": DATA_DIR / "sample_company_q2_q3.xlsx",
+        "with_issues": DATA_DIR / "sample_company_q2_q3_with_issues.xlsx",
     },
 }
 
@@ -562,14 +569,26 @@ def run_review(
     period: str = "Q3",
     compare_period: str | None = None,
     *,
+    workbook: str | None = None,
     workbook_path: str | Path | None = None,
     rules_path: str | Path | None = None,
 ) -> Review:
-    """Run the full review. Raises EngineError rather than returning invented numbers."""
+    """Run the full review. Raises EngineError rather than returning invented numbers.
+
+    `workbook` picks a named demo workbook from WORKBOOKS (e.g. "with_issues"); `workbook_path`
+    takes any file in the documented layout (e.g. an upload). Default: the company's clean workbook.
+    """
     period = normalize_period(period)
     compare = normalize_period(compare_period) if compare_period else None
     if compare == period:
         raise EngineError("invalid_compare_period", f"compare_period must differ from period ({period})")
+    if workbook is not None and workbook_path is None:
+        named = WORKBOOKS.get(company_id, {})
+        if workbook not in named:
+            raise EngineError(
+                "unknown_workbook", f"Unknown workbook {workbook!r} for {company_id!r}", {"available": sorted(named)}
+            )
+        workbook_path = named[workbook]
     if workbook_path is None or rules_path is None:
         if company_id not in COMPANIES:
             raise EngineError(
