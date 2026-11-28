@@ -7,6 +7,7 @@ export interface Toast {
   id: string
   kind: 'refusal' | 'error'
   message: string
+  retry?: () => void
 }
 
 export interface StoreState {
@@ -68,13 +69,13 @@ const recentToasts = new Map<string, number>()
 
 // The backend sends each event over SSE and in the REST response, so one failure can arrive twice.
 // Only an identical toast within TOAST_DEDUPE_MS is skipped; a later repeat failure still shows.
-function pushToast(toasts: Toast[], kind: Toast['kind'], message: string): Toast[] {
+function pushToast(toasts: Toast[], kind: Toast['kind'], message: string, retry?: () => void): Toast[] {
   const key = `${kind}|${message}`
   const now = Date.now()
   const last = recentToasts.get(key)
   if (last !== undefined && now - last < TOAST_DEDUPE_MS) return toasts
   recentToasts.set(key, now)
-  return [...toasts, { id: `toast-${++toastSeq}`, kind, message }]
+  return [...toasts, { id: `toast-${++toastSeq}`, kind, message, ...(retry ? { retry } : {}) }]
 }
 
 export const useStore = create<Store>()((set) => ({
@@ -129,7 +130,7 @@ export const useStore = create<Store>()((set) => ({
         set((s) => ({
           status: 'error',
           error: p.message,
-          toasts: pushToast(s.toasts, 'error', p.message),
+          toasts: pushToast(s.toasts, 'error', p.message, s.retry ?? undefined),
         }))
         return
       }
