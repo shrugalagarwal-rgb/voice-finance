@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Details, EventMap, EventName, Refusal, Report, Review, StateSnapshot } from './types'
+import type { Details, EventMap, EventName, Refusal, Report, Review, StateSnapshot, WorkbookName } from './types'
 import { drawerAllowed } from './poll-logic'
 
 export type Status = 'idle' | 'working' | 'ready' | 'error'
@@ -26,6 +26,11 @@ export interface StoreState {
   toasts: Toast[]
   retry: (() => void) | null
   connection: 'connecting' | 'open' | 'offline'
+  // Demo workbook for the next review. workbooks is filled from GET /api/workbooks (fallback: the two demo names).
+  workbook: WorkbookName
+  workbooks: string[]
+  // Workbook the displayed review was run with (set by runReview); null until one runs in this session.
+  reviewWorkbook: WorkbookName | null
   // Internal (not in the contract). seq of the last snapshot poll.ts decided on, and the seq at which the user closed the drawer.
   seq: number | null
   dismissedSeq: number | null
@@ -40,10 +45,15 @@ export interface StoreActions {
   select: (metric: string | null) => void
   clearReport: () => void
   dismissToast: (id: string) => void
+  setWorkbook: (workbook: WorkbookName) => void
   reset: () => void
 }
 
 export type Store = StoreState & StoreActions
+
+// `?mock=issues` opens the with-issues workbook by default; everything else starts on clean.
+const startWorkbook = (): WorkbookName =>
+  new URLSearchParams(location.search).get('mock') === 'issues' ? 'with_issues' : 'clean'
 
 const initial: StoreState = {
   status: 'idle',
@@ -62,6 +72,9 @@ const initial: StoreState = {
   connection: 'connecting',
   seq: null,
   dismissedSeq: null,
+  workbook: startWorkbook(),
+  workbooks: ['clean', 'with_issues'],
+  reviewWorkbook: null,
 }
 
 // Filled by api.ts at import time. Store never imports api, which imports store.
@@ -223,6 +236,9 @@ export const useStore = create<Store>()((set) => ({
 
   clearReport: () => set({ report: null }),
 
+  // Changing the workbook does not run anything; the next review uses it.
+  setWorkbook: (workbook) => set({ workbook }),
+
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
   reset: () => {
@@ -232,6 +248,7 @@ export const useStore = create<Store>()((set) => ({
     suppressed = false
     recentToasts.clear()
     // The connection is not screen state: polling continues across a reset. The seq is kept, so only a newer snapshot repopulates.
-    set((s) => ({ ...initial, connection: s.connection, seq: s.seq, dismissedSeq: s.seq }))
+    // The chosen workbook and its list are user choices, not screen state, so reset keeps them.
+    set((s) => ({ ...initial, connection: s.connection, seq: s.seq, dismissedSeq: s.seq, workbook: s.workbook, workbooks: s.workbooks }))
   },
 }))

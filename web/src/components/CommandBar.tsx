@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,8 @@ import { useStore, type Status } from '@/lib/store'
 
 const HINT = 'Try: Run our Q3 review'
 const LOOP = { duration: 1.2, repeat: Infinity, ease: 'easeInOut' } as const
+const WORKBOOK_NAMES: Record<string, string> = { clean: 'Clean', with_issues: 'With issues' }
+const workbookLabel = (w: string): string => WORKBOOK_NAMES[w] ?? w
 const STATUS_COLOR: Record<Status, string> = {
   idle: 'text-total',
   working: 'text-guide',
@@ -25,6 +27,11 @@ export function CommandBar({ keysOn }: { keysOn: boolean }) {
   const review = useStore((s) => s.review)
   const selectedMetric = useStore((s) => s.selectedMetric)
   const retry = useStore((s) => s.retry)
+  const workbook = useStore((s) => s.workbook)
+  const workbooks = useStore((s) => s.workbooks)
+  const setWorkbook = useStore((s) => s.setWorkbook)
+  const reviewWorkbook = useStore((s) => s.reviewWorkbook)
+  const [changed, setChanged] = useState(false) // the note is for a user choice, not the initial default
   const reduce = useReducedMotion()
   const working = status === 'working'
   const animate = working && !reduce
@@ -40,6 +47,7 @@ export function CommandBar({ keysOn }: { keysOn: boolean }) {
   }, [status, working])
 
   const onRun = () => !working && void runReview()
+  const note = changed && workbook !== reviewWorkbook ? `Workbook set to ${workbookLabel(workbook)}. Run review to load it.` : null
   // Same row as shortcut 2: the selected row, else the engine's first exception.
   const target = review ? (selectedMetric ?? review.exceptions[0]) : undefined
   const onSources = () => {
@@ -81,6 +89,7 @@ export function CommandBar({ keysOn }: { keysOn: boolean }) {
               <span className="truncate">{error ?? 'Something went wrong.'}</span>
             </p>
           )}
+          {note && <p className="truncate text-xs text-fg-muted">{note}</p>}
         </div>
         {status === 'error' && (
           <Button variant="outline" size="sm" className="shrink-0 rounded-md" onClick={() => retry?.()} disabled={!retry}>
@@ -90,6 +99,26 @@ export function CommandBar({ keysOn }: { keysOn: boolean }) {
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+        <label htmlFor="demo-workbook" className="sr-only shrink-0 text-xs text-fg-muted md:not-sr-only">
+          Load demo workbook
+        </label>
+        <select
+          id="demo-workbook"
+          value={workbook}
+          aria-disabled={working}
+          onChange={(e) => {
+            if (working) return // aria-disabled keeps focus; the change is ignored while a command runs
+            setWorkbook(e.target.value)
+            setChanged(true)
+          }}
+          className={`h-8 max-w-36 shrink-0 rounded-md border border-border bg-card-2 px-2 text-sm text-fg ${AD_STYLE}`}
+        >
+          {workbooks.map((w) => (
+            <option key={w} value={w}>
+              {workbookLabel(w)}
+            </option>
+          ))}
+        </select>
         <Button className={`rounded-md ${AD_STYLE}`} aria-disabled={working} onClick={onRun}>
           <span className="md:hidden">Run</span>
           <span className="hidden md:inline">Run review</span>

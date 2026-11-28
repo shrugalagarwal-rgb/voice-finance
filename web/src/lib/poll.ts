@@ -1,8 +1,8 @@
 import { currentClock, currentEpoch, localBusy, useStore, type Store } from './store'
 import { decide, flush, skip, type Action, type Prev } from './poll-logic'
-import review from '../mocks/review.json'
+import { mockReview } from '../mocks/details'
 import details from '../mocks/details_marketing_advertising.json'
-import type { Details, Review, StateSnapshot } from './types'
+import type { Details, StateSnapshot } from './types'
 
 const POLL_MS = 1000
 const OFFLINE_POLL_MS = 2000
@@ -72,10 +72,26 @@ async function fetchState(signal: AbortSignal): Promise<StateSnapshot | null> {
   }
 }
 
+// Fills the demo workbook choice. On failure the store keeps its fallback list ['clean', 'with_issues'].
+async function loadWorkbooks(): Promise<void> {
+  try {
+    const res = await fetch('/api/workbooks')
+    if (!res.ok) return
+    const list = (await res.json()) as unknown
+    if (Array.isArray(list) && list.length > 0 && list.every((w) => typeof w === 'string')) {
+      // The choice must be one the list offers, or the select would show a name the store does not send.
+      useStore.setState((s) => ({ workbooks: list, workbook: list.includes(s.workbook) ? s.workbook : list[0] }))
+    }
+  } catch {
+    // keep the fallback list
+  }
+}
+
 // One request in flight at a time: the next poll is scheduled after this one settles.
 export function startPolling(): () => void {
   if (isMock()) return replayMock()
   prev = { seq: null, pending: null }
+  void loadWorkbooks()
   let stopped = false
   let fails = 0
   let pollTimer: ReturnType<typeof setTimeout> | undefined
@@ -111,9 +127,11 @@ export function startPolling(): () => void {
   }
 }
 
-// ?mock=1: replay the event sequence from HANDOFF §14 on timers, no network.
+// ?mock=1 (clean) or ?mock=issues (with issues): replay the event sequence from HANDOFF §14 on timers, no network.
 function replayMock(): () => void {
   useStore.setState({ connection: 'open' })
+  const sample = mockReview(useStore.getState().workbook)
+  if (sample === null) return () => undefined
   // reset() bumps the epoch; late replay steps from the old run are then dropped.
   const e0 = currentEpoch()
   const apply: Store['apply'] = (event, payload) => {
@@ -128,7 +146,7 @@ function replayMock(): () => void {
         }),
       500,
     ),
-    setTimeout(() => apply('review.ready', review as unknown as Review), 1500),
+    setTimeout(() => apply('review.ready', sample), 1500),
     setTimeout(
       () =>
         apply('listening', {

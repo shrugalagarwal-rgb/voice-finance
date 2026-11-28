@@ -1,13 +1,11 @@
 import { beginLocal, currentEpoch, endLocal, retryByTool, useStore, type StoreState } from './store'
 import { isMock } from './poll'
-import { mockDetails } from '../mocks/details'
-import review from '../mocks/review.json'
+import { mockDetails, mockReview } from '../mocks/details'
 import report from '../mocks/report.json'
 import type { Details, Report, Review } from './types'
 
 const BASE = '/api'
 const MOCK_DELAY_MS = 400
-const MOCK_REVIEW = review as unknown as Review // the JSON is the engine's real output; its literal types widen to string
 
 // A non-2xx response. The message is the engine's EngineError.to_dict() message, else the status text.
 export class HttpError extends Error {
@@ -52,20 +50,33 @@ let detailsSeq = 0
 
 // A request that outlives reset() must not repopulate the screen. Compare the epoch before applying.
 // beginLocal/endLocal keep poll snapshots from overwriting the result while the request is in flight.
+// POST /api/review: `workbook` picks the engine's demo workbook ("clean" | "with_issues").
 export async function runReview(): Promise<void> {
   start('run_variance_review')
   const e0 = currentEpoch()
+  const workbook = useStore.getState().workbook
   beginLocal()
   try {
     const r = isMock()
-      ? await wait(MOCK_REVIEW)
-      : await request<Review>('POST', '/review', { company_id: 'demo_co', period: 'Q3', compare_period: 'Q2' })
-    if (currentEpoch() === e0) useStore.getState().apply('review.ready', r)
+      ? await mockReviewResult(workbook)
+      : await request<Review>('POST', '/review', { company_id: 'demo_co', period: 'Q3', compare_period: 'Q2', workbook })
+    if (currentEpoch() === e0) {
+      useStore.setState({ reviewWorkbook: workbook })
+      useStore.getState().apply('review.ready', r)
+    }
   } catch (e) {
-    if (currentEpoch() === e0) refuseOrFail(e, 'review')
+    // A review 404 is an error here (not a refusal): the review itself failed, not a question the engine declined.
+    if (currentEpoch() === e0) useStore.getState().apply('error', { message: e instanceof Error ? e.message : String(e) })
   } finally {
     endLocal()
   }
+}
+
+// Mock path: the sample for the selected workbook, after the same delay as the HTTP path.
+function mockReviewResult(workbook: string): Promise<Review> {
+  const r = mockReview(workbook)
+  if (r === null) throw new Error(`No sample for workbook "${workbook}" (MOCK).`)
+  return wait(r)
 }
 
 // Drawer identity is the row_key ("marketing|advertising"), the same key voice and the table use.
@@ -78,7 +89,7 @@ export async function openDetails(rowKey: string): Promise<void> {
   try {
     const current = useStore.getState().review
     const r = isMock()
-      ? await mockDetailsResult(rowKey)
+      ? await mockDetailsResult(rowKey, current)
       : await detailsRequest(current?.review_id ?? '', current?.rows.find((x) => x.row_key === rowKey))
     if (seq !== detailsSeq || currentEpoch() !== e0) return // a newer openDetails call wins; reset() wins over both
     useStore.getState().apply('details.open', r)
@@ -99,13 +110,14 @@ function detailsRequest(reviewId: string, row: Review['rows'][number] | undefine
   return request<Details>('GET', `/review/${encodeURIComponent(reviewId)}/details?${q}`)
 }
 
-// Mock path: an unknown row raises the same 404 the HTTP path gives, after the same delay.
-function mockDetailsResult(rowKey: string): Promise<Details> {
-  const r = mockDetails(rowKey)
+// Mock path: built from the current review. Unknown and excluded rows raise the 404 the HTTP path gives (a refusal).
+function mockDetailsResult(rowKey: string, current: Review | null): Promise<Details> {
+  const r = mockDetails(rowKey, current)
   if ('code' in r) throw new HttpError(404, r.message)
   return wait(r)
 }
 
+// POST /api/report. Not called by default (report is P1); kept exported for later.
 export async function runReport(audience = 'CFO'): Promise<void> {
   start('generate_review_report')
   const e0 = currentEpoch()
@@ -129,7 +141,6 @@ const again = (run: () => Promise<void>): (() => void) => () => void run()
 // Voice tool names and the click path share one handler per command.
 retryByTool.run_variance_review = () => again(runReview)
 retryByTool.run_budget_variance_review = () => again(runReview)
-retryByTool.generate_review_report = () => again(() => runReport())
 retryByTool.get_variance_details = (s) => {
   const row = retryRow(s)
   return row === null ? null : () => void openDetails(row)
