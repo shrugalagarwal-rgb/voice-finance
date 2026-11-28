@@ -11,6 +11,8 @@ export const focusTableOnMount = { current: false }
 const toneClass = (f: Favourability | null) =>
   f === 'favourable' ? 'text-up' : f === 'unfavourable' ? 'text-down-fg' : 'text-fg-muted'
 
+const HEAD = 'px-3 py-1 font-medium shadow-[inset_0_-1px_0_var(--border)]'
+
 const cash = (v: number | null, cur: string, signed = false) => (v === null ? '—' : money(v, cur, { signed }))
 
 // Duplicate worksheet rows share a row_key, so React keys and the highlight add the source cell.
@@ -53,7 +55,7 @@ function TableRow({ row, cur, active, warnings }: { row: ReviewRow; cur: string;
   return (
     <tr
       aria-current={active ? 'true' : undefined}
-      className={`border-b border-border ${active ? 'bg-card-2' : ''} ${excluded ? 'text-fg-muted' : ''}`}
+      className={`hover:bg-[rgba(255,255,255,0.03)] ${active ? 'bg-card-2' : ''} ${excluded ? 'text-fg-muted' : ''}`}
     >
       <th scope="row" className="px-3 py-1 text-left font-normal">
         {excluded ? (
@@ -69,7 +71,7 @@ function TableRow({ row, cur, active, warnings }: { row: ReviewRow; cur: string;
           </button>
         )}
         {row.line_type === 'revenue' && (
-          <span className="ml-2 rounded-md border border-border px-1.5 text-xs text-fg-muted">Revenue</span>
+          <span className="ml-2 text-xs text-fg-muted">Revenue</span>
         )}
       </th>
       <td className="px-3 py-1">
@@ -149,15 +151,16 @@ export function VarianceTable() {
   return (
     <table ref={tableRef} tabIndex={-1} className="w-full text-sm text-fg">
       <caption className="sr-only">{`Budget vs actual, ${review.period}${vs}, ${cur}`}</caption>
-      <thead className="sticky top-0 bg-card">
-        <tr className="border-b border-border text-xs text-fg-muted">
-          <th scope="col" className="px-3 py-1 text-left font-medium">Line</th>
-          <th scope="col" className="px-3 py-1 text-right font-medium">Budget</th>
-          <th scope="col" className="px-3 py-1 text-right font-medium">Actual</th>
-          <th scope="col" className="px-3 py-1 text-right font-medium">Variance</th>
-          <th scope="col" className="px-3 py-1 text-right font-medium">Variance %</th>
-          <th scope="col" className="px-3 py-1 text-left font-medium">Favourability</th>
-          <th scope="col" className="px-3 py-1 text-left font-medium">Exception</th>
+      {/* Sticky only at lg (the page scrolls below it). Hairline on each th: borders do not stick under border-collapse. */}
+      <thead className="bg-bg lg:sticky lg:top-0">
+        <tr className="text-xs text-fg-muted">
+          <th scope="col" className={`${HEAD} text-left`}>Line</th>
+          <th scope="col" className={`${HEAD} text-right`}>Budget</th>
+          <th scope="col" className={`${HEAD} text-right`}>Actual</th>
+          <th scope="col" className={`${HEAD} text-right`}>Variance</th>
+          <th scope="col" className={`${HEAD} text-right`}>Variance %</th>
+          <th scope="col" className={`${HEAD} text-left`}>Favourability</th>
+          <th scope="col" className={`${HEAD} text-left`}>Exception</th>
         </tr>
       </thead>
       <tbody>

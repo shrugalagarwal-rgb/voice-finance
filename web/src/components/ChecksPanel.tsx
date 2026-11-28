@@ -32,7 +32,8 @@ function useOverflows(ref: RefObject<HTMLElement | null>): boolean {
 }
 
 // One list item that fades in, STEP_S after the previous one. Reduced motion: instant.
-function Tick({ i, reduce, children }: { i: number; reduce: boolean | null; children: ReactNode }) {
+// seg: the connector from this marker down to the next one, so the line stops at the last marker.
+function Tick({ i, reduce, seg, children }: { i: number; reduce: boolean | null; seg?: boolean; children: ReactNode }) {
   return (
     <motion.li
       className="relative flex gap-3 pb-3 last:pb-0"
@@ -40,6 +41,13 @@ function Tick({ i, reduce, children }: { i: number; reduce: boolean | null; chil
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: reduce ? 0 : i * STEP_S, duration: reduce ? 0 : 0.2, ease: 'easeOut' }}
     >
+      {seg && (
+        <span
+          aria-hidden
+          className="rail-fill absolute top-[18px] bottom-0 left-[7.5px] w-px bg-[rgba(255,255,255,0.06)]"
+          style={{ animationDelay: `${i * STEP_S * 1000}ms` }}
+        />
+      )}
       {children}
     </motion.li>
   )
@@ -68,7 +76,7 @@ function ExceptionItem({
       onClick={() => {
         if (!busy) void openDetails(row.row_key)
       }}
-      className={`block w-full min-w-0 rounded-md px-2 py-1 text-left ${FOCUS} ${busy ? 'opacity-50' : 'hover:bg-card-2'} ${selected ? 'bg-card-2' : ''}`}
+      className={`block w-full min-w-0 rounded-md px-2 py-1 text-left ${FOCUS} ${busy ? 'opacity-50' : 'hover:bg-[rgba(255,255,255,0.03)]'} ${selected ? 'bg-card-2' : ''}`}
     >
       <span className="block truncate text-fg">{rowLabel(row)}</span>
       <span className="num block text-fg">
@@ -144,9 +152,10 @@ export function ExceptionsPanel() {
     .map((key) => review.rows.find((r) => r.row_key === key))
     .filter((r): r is ReviewRow => r !== undefined)
 
+  const total = exceptions.length + review.warnings.length
   const items: ReactNode[] = [
     ...exceptions.map((row, i) => (
-      <Tick key={`ex-${row.row_key}`} i={i} reduce={reduce}>
+      <Tick key={`ex-${row.row_key}`} i={i} reduce={reduce} seg={i < total - 1}>
         <span className={MARK}>
           <span className="size-2 rounded-full bg-down" aria-hidden />
         </span>
@@ -161,7 +170,7 @@ export function ExceptionsPanel() {
       </Tick>
     )),
     ...review.warnings.map((w, n) => (
-      <Tick key={`w-${w.code}-${n}`} i={exceptions.length + n} reduce={reduce}>
+      <Tick key={`w-${w.code}-${n}`} i={exceptions.length + n} reduce={reduce} seg={exceptions.length + n < total - 1}>
         <WarningItem w={w} />
       </Tick>
     )),
@@ -184,23 +193,20 @@ export function ExceptionsPanel() {
           Completed with warnings.
         </p>
       )}
+      {/* p-1 with -mx-1 and mt-2: room for the 4 px focus ring inside the scroll box, same content position. */}
       <div
         ref={scrollRef}
         tabIndex={overflows ? 0 : undefined}
         role={overflows ? 'region' : undefined}
         aria-label={overflows ? 'Exceptions and warnings' : undefined}
-        className={`mt-3 min-h-0 flex-1 overflow-y-auto ${overflows ? FOCUS : ''}`}
+        className={`mt-2 -mx-1 min-h-0 flex-1 overflow-y-auto p-1 ${overflows ? FOCUS : ''}`}
       >
-        {/* The connector sits on the list box, so it spans the items and vanishes when there are none. */}
-        <div className="relative">
-          {items.length > 0 && (
-            <span aria-hidden className="absolute bottom-3 left-[7.5px] top-2 w-px bg-border" />
-          )}
-          <ol>{items}</ol>
-        </div>
+        {/* key: a new review replays the connectors and ticks. */}
+        <ol key={review.review_id}>{items}</ol>
       </div>
-      {review.warnings.length === 0 && <p className="mt-1 text-sm text-fg-muted">No data warnings.</p>}
-      <p className="mt-4 rounded-md border border-border bg-card-2 p-3 text-sm text-fg">{review.headline}</p>
+      {review.warnings.length === 0 && <p className="mt-1 text-sm text-fg-muted">Workbook checks passed: no warnings.</p>}
+      <span aria-hidden className="hairline-x mt-4" />
+      <p className="mt-3 text-sm text-fg">{review.headline}</p>
     </section>
   )
 }
@@ -211,6 +217,7 @@ export function RulesLine() {
   if (!review) return <p className="text-xs text-fg-muted">Active rules appear once a review runs.</p>
   return (
     <section aria-label="Active rules" className="text-xs text-fg-muted">
+      <span aria-hidden className="hairline-x mb-2" />
       <p className="text-fg">Active rules</p>
       <ul className="mt-1 flex flex-col gap-0.5">
         {review.rules_applied.map((r) => (

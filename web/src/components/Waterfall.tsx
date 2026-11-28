@@ -105,6 +105,12 @@ const FILL: Record<string, string> = { up: 'var(--up)', down: 'var(--down)', fla
 const LABEL: Record<string, string> = { up: 'var(--up)', down: 'var(--down-fg)', flat: 'var(--fg-muted)' }
 const dirOf = (fav: Favourability | null) => (fav === 'unfavourable' ? 'down' : fav === 'favourable' ? 'up' : 'flat')
 
+// Top corners rounded (6 px), bottom square on the baseline. A path, not a rect: rect rx would round the base too.
+function barPath(x: number, y: number, w: number, h: number): string {
+  const r = Math.min(6, w / 2, h)
+  return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`
+}
+
 function emptyMessage(status: string): string | null {
   if (status === 'error') return 'Chart unavailable. Retry from the command bar.'
   if (status === 'working') return null
@@ -210,12 +216,11 @@ export function Waterfall() {
   const title = review ? `Expense budget to actual · ${review.period}` : 'Expense bridge'
 
   return (
-    <section
-      aria-busy={working || undefined}
-      className="flex h-full w-full min-h-0 flex-col rounded-lg border border-border bg-card p-4"
-    >
+    <section aria-busy={working || undefined} className="flex h-full w-full min-h-0 flex-col">
+
       <h2 className="text-sm font-medium text-fg">{title}</h2>
-      <div ref={boxRef} className="relative mt-3 min-h-0 flex-1">
+      {/* lg floor: more rules under the chart scroll the page instead of squeezing the plot. */}
+      <div ref={boxRef} className="relative mt-3 min-h-0 flex-1 lg:min-h-[180px]">
         {geo && (
           <svg
             width={size.w}
@@ -251,6 +256,18 @@ export function Waterfall() {
 
             {review && reconciles && (
               <motion.g key={review.review_id}>
+                {geo.y.ticks(4).map((t) => (
+                  <line
+                    key={`g${t}`}
+                    x1={0}
+                    x2={size.w}
+                    y1={geo.y(t)}
+                    y2={geo.y(t)}
+                    strokeWidth={1}
+                    style={{ stroke: 'rgba(255,255,255,0.04)' }}
+                  />
+                ))}
+
                 {bars.slice(0, -1).map((b, i) => (
                   <line
                     key={`c${i}`}
@@ -259,6 +276,7 @@ export function Waterfall() {
                     y1={geo.y(b.to)}
                     y2={geo.y(b.to)}
                     strokeWidth={1}
+                    strokeDasharray="2 3"
                     opacity={0.6}
                     style={{ stroke: 'var(--fg-muted)' }}
                   />
@@ -280,18 +298,31 @@ export function Waterfall() {
                   const valueLines = valueText.length * VALUE_CHAR_PX > bw && parts.length > 1 ? [parts.slice(0, -1).join(' '), parts[parts.length - 1]] : [valueText]
                   const visual = (
                     <>
-                      <motion.rect
-                        x={xi}
-                        width={bw}
-                        strokeWidth={2}
-                        initial={reduce ? false : { y: yBot, height: 0 }}
-                        animate={{ y: yTop, height: h }}
+                      {/* Grows by scaleY from its baseline (transform only). */}
+                      <motion.g
+                        initial={reduce ? false : { scaleY: 0 }}
+                        animate={{ scaleY: 1 }}
                         transition={reduce ? { duration: 0 } : { duration: GROW, ease: 'easeOut', delay: i * stagger }}
-                        style={{
-                          fill: b.isTotal ? 'var(--total)' : neutral ? 'var(--card-2)' : FILL[dir],
-                          stroke: linked || ring === i ? 'var(--ring)' : neutral ? 'var(--border)' : 'none',
-                        }}
-                      />
+                        style={{ originX: 0.5, originY: 1 }}
+                      >
+                        <path
+                          d={barPath(xi, yTop, bw, h)}
+                          strokeWidth={2}
+                          style={{
+                            fill: b.isTotal ? 'var(--total)' : neutral ? 'var(--card-2)' : FILL[dir],
+                            stroke: linked || ring === i ? 'var(--ring)' : neutral ? 'var(--border)' : 'none',
+                          }}
+                        />
+                        {/* 1 px lighter top edge. */}
+                        <line
+                          x1={xi + Math.min(6, bw / 2)}
+                          x2={xi + bw - Math.min(6, bw / 2)}
+                          y1={yTop + 0.5}
+                          y2={yTop + 0.5}
+                          strokeWidth={1}
+                          style={{ stroke: 'rgba(255,255,255,0.25)' }}
+                        />
+                      </motion.g>
                       <text
                         x={xi + bw / 2}
                         y={geo.bottom + 16}

@@ -30,7 +30,7 @@ export function TopBar({ onHelp }: { onHelp: () => void }) {
   const conn = DOT[indicator(status, connection)]
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-3 md:px-4">
+    <header className="flex h-14 shrink-0 items-center gap-3 px-3 md:px-4">
       <div className="flex shrink-0 items-center gap-2 font-semibold text-fg">
         <span aria-hidden className="size-2.5 rounded-full bg-accent" />
         <span>Voice Finance</span>
@@ -43,7 +43,12 @@ export function TopBar({ onHelp }: { onHelp: () => void }) {
       </p>
 
       <div className="flex shrink-0 items-center gap-3">
-        {isMock() && <span className="num rounded-md border border-manual px-1.5 py-0.5 text-xs text-manual">MOCK</span>}
+        {isMock() && (
+          <span className="num flex items-center gap-1.5 text-xs text-fg-muted">
+            <span aria-hidden className="size-1.5 rounded-full bg-manual" />
+            MOCK
+          </span>
+        )}
         <p className="flex items-center gap-1.5 text-sm text-fg-muted">
           <span aria-hidden className={`size-2 rounded-full ${conn.dot}`} />
           <span>{conn.text}</span>

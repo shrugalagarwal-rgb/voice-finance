@@ -18,10 +18,10 @@ const STATUS_COLOR: Record<Status, string> = {
 // aria-disabled (not disabled) keeps the buttons focusable, so focus survives a click. Handlers guard instead.
 const AD_STYLE = 'aria-disabled:pointer-events-none aria-disabled:opacity-50'
 
-// Fixed 64 px row: every state uses the same height, so nothing shifts when the status changes.
+// Fixed 56 px row (h-14): every state uses the same height, so nothing shifts when the status changes.
 // Button names start with the visible text: below md the short word shows, from md the full one (display:none is left out of the name).
 export function CommandBar({ keysOn }: { keysOn: boolean }) {
-  const status = useStore((s) => s.status)
+  const storeStatus = useStore((s) => s.status)
   const tool = useStore((s) => s.tool)
   const error = useStore((s) => s.error)
   const review = useStore((s) => s.review)
@@ -31,6 +31,8 @@ export function CommandBar({ keysOn }: { keysOn: boolean }) {
   const workbooks = useStore((s) => s.workbooks)
   const setWorkbook = useStore((s) => s.setWorkbook)
   const reviewWorkbook = useStore((s) => s.reviewWorkbook)
+  // A hydrated review (reload) leaves status idle; show its ready state instead of the idle hint.
+  const status: Status = storeStatus === 'idle' && review ? 'ready' : storeStatus
   const [changed, setChanged] = useState(false) // the note is for a user choice, not the initial default
   const reduce = useReducedMotion()
   const working = status === 'working'
@@ -58,7 +60,7 @@ export function CommandBar({ keysOn }: { keysOn: boolean }) {
     <section
       ref={barRef}
       onClickCapture={() => (actedInBar.current = true)}
-      className="flex h-16 w-full items-center gap-2 rounded-lg border border-border bg-card px-3 md:gap-4 md:px-4"
+      className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 rounded-full border border-[rgba(255,255,255,0.1)] bg-card px-3 shadow-[0_6px_24px_rgba(0,0,0,0.35)] md:gap-4 md:px-4"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <motion.span

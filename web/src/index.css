@@ -71,6 +71,32 @@
 /* Numbers, tags, formulas: no digit jitter. */
 .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
+/* Flow pass (T11): one surface, hairlines instead of boxes. */
+.kpi-tile { position: relative; }
+@media (min-width: 768px) {
+  .kpi-tile + .kpi-tile::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 1px;
+    background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.06) 15%, rgba(255,255,255,0.06) 85%, transparent);
+  }
+}
+.hairline-x {
+  display: block; height: 1px;
+  background: linear-gradient(to right, transparent, rgba(255,255,255,0.06) 12%, rgba(255,255,255,0.06) 88%, transparent);
+}
+.ambient { background-image: radial-gradient(60% 50% at 30% 20%, rgba(34,197,94,0.06), transparent); }
+
+/* Section reveal: KPI strip, waterfall, rail, table in order, 60 ms apart; each 300 ms, so the last ends at 480 ms. */
+@keyframes reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.reveal { animation: reveal 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.reveal-2 { animation-delay: 60ms; }
+.reveal-3 { animation-delay: 120ms; }
+.reveal-4 { animation-delay: 180ms; }
+
+/* Rail connector: each item's segment grows down to the next marker, 200 ms, delayed with its tick (80 ms steps, inline). */
+@keyframes rail-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.rail-fill { transform-origin: top; animation: rail-fill 200ms ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .reveal, .rail-fill { animation: none; }
 }

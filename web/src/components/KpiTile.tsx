@@ -25,29 +25,32 @@ interface TileProps {
   sub?: string
   tone?: string
   open?: { aria: string; onOpen: () => void }
+  active?: boolean // the drawer is open on this tile's source: 2 px accent underline
 }
 
-function Tile({ label, value, format, sub, tone, open }: TileProps) {
-  const shell = 'flex w-full min-w-0 flex-col gap-1 rounded-lg border border-border bg-card p-4 text-left'
+function Tile({ label, value, format, sub, tone, open, active }: TileProps) {
+  // @container: the value scales with its tile (12cqi), so 13 Fira Code chars (0.6em each) fit at any width.
+  const shell = '@container kpi-tile relative flex w-full min-w-0 flex-col gap-1 px-3 first:pl-0 text-left'
   const body = (
     <>
-      <span className="text-sm font-medium text-fg-muted">{label}</span>
+      <span className="text-xs tracking-wide text-fg-muted uppercase">{label}</span>
       {value === null ? (
-        <span aria-hidden className="h-9 w-32 rounded-md bg-card-2" />
+        <span aria-hidden className="h-9 w-full max-w-32 rounded-md bg-card-2" />
       ) : (
         <span
-          className="num whitespace-nowrap text-[clamp(18px,1.5vw,28px)] font-semibold leading-none text-fg"
+          className="num whitespace-nowrap text-[clamp(12px,12cqi,28px)] font-semibold leading-none text-fg"
           aria-hidden={open ? true : undefined}
         >
           <CountUp value={value} format={format} />
         </span>
       )}
       {sub && <span className={`num text-sm ${tone ?? 'text-fg-muted'}`}>{sub}</span>}
+      {active && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-accent" />}
     </>
   )
   if (open) {
     return (
-      <button type="button" onClick={open.onOpen} aria-label={open.aria} className={`${shell} hover:bg-card-2`}>
+      <button type="button" onClick={open.onOpen} aria-label={open.aria} className={`${shell} hover:bg-[rgba(255,255,255,0.03)]`}>
         {body}
       </button>
     )
@@ -60,6 +63,7 @@ function Tile({ label, value, format, sub, tone, open }: TileProps) {
 export function KpiStrip() {
   const review = useStore((s) => s.review)
   const status = useStore((s) => s.status)
+  const drawerMetric = useStore((s) => s.drawerMetric)
   const cur = review?.currency ?? ''
   const sum = review?.summary
   const revenue = sum?.by_line_type.revenue
@@ -76,7 +80,7 @@ export function KpiStrip() {
   if (!review || !sum) {
     const waiting = status === 'working'
     return (
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5" role="group" aria-label="Key figures" aria-busy={waiting || undefined}>
+      <div className="grid grid-cols-2 gap-y-4 md:grid-cols-5 md:gap-y-0" role="group" aria-label="Key figures" aria-busy={waiting || undefined}>
         {['Expense budget', 'Expense actual', 'Expense variance', 'Exceptions', 'Revenue variance'].map((l) => (
           <Tile key={l} label={l} value={null} format={String} />
         ))}
@@ -88,7 +92,7 @@ export function KpiStrip() {
   const rev = revenue ? varSub(revenue.variance, revenue.variance_percent, revenueRule) : null
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-5" role="group" aria-label="Key figures">
+    <div className="grid grid-cols-2 gap-y-4 md:grid-cols-5 md:gap-y-0" role="group" aria-label="Key figures">
       <Tile label="Expense budget" value={sum.total_budget} format={moneyFmt} />
       <Tile label="Expense actual" value={sum.total_actual} format={moneyFmt} />
       <Tile label="Expense variance" value={sum.total_variance} format={signedFmt} sub={exp.sub} tone={exp.tone} />
@@ -97,6 +101,7 @@ export function KpiStrip() {
         value={sum.exceptions_count}
         format={(n) => String(Math.round(n))}
         sub={`of ${sum.rows_count} lines`}
+        active={first !== undefined && drawerMetric === first}
         open={
           first
             ? {

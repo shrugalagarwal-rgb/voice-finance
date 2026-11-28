@@ -51,6 +51,13 @@ export interface StoreActions {
 
 export type Store = StoreState & StoreActions
 
+// The workbook a review ran on, read from its input file name, so the select matches the screen.
+export const workbookOf = (r: Review): WorkbookName => (r.inputs.workbook_file.includes('with_issues') ? 'with_issues' : 'clean')
+
+// A review that is newly shown sets the select to its workbook. The same review_id keeps the user's pending choice.
+const syncWorkbook = (s: StoreState, r: Review): Partial<StoreState> =>
+  s.review?.review_id === r.review_id ? {} : { workbook: workbookOf(r), reviewWorkbook: workbookOf(r) }
+
 // `?mock=issues` opens the with-issues workbook by default; everything else starts on clean.
 const startWorkbook = (): WorkbookName =>
   new URLSearchParams(location.search).get('mock') === 'issues' ? 'with_issues' : 'clean'
@@ -140,9 +147,11 @@ export const useStore = create<Store>()((set) => ({
         }))
         return
       }
-      case 'review.ready':
-        set({ review: payload as EventMap['review.ready'], status: 'ready' })
+      case 'review.ready': {
+        const r = payload as EventMap['review.ready']
+        set((s) => ({ review: r, status: 'ready', ...syncWorkbook(s, r) }))
         return
+      }
       case 'details.open': {
         const p = payload as EventMap['details.open']
         if (!accepts(p.row.row_key)) return
@@ -215,6 +224,7 @@ export const useStore = create<Store>()((set) => ({
         dismissedSeq: clear ? null : s.dismissedSeq,
         // A snapshot ends a working state, unless a local click is still running.
         status: s.status === 'working' && !localBusy() ? (hasScreen ? 'ready' : 'idle') : s.status,
+        ...(review ? syncWorkbook(s, review) : {}),
       }
     }),
 
