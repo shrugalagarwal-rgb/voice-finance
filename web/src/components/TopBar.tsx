@@ -30,7 +30,8 @@ export function TopBar({ onHelp }: { onHelp: () => void }) {
   const conn = DOT[indicator(status, connection)]
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 px-3 md:px-4">
+    // Sticky: the page scrolls under it, so a focus-driven scroll (drawer close) cannot push MOCK or status off the top.
+    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 bg-bg px-3 md:px-4">
       <div className="flex shrink-0 items-center gap-2 font-semibold text-fg">
         <span aria-hidden className="size-2.5 rounded-full bg-accent" />
         <span>Voice Finance</span>

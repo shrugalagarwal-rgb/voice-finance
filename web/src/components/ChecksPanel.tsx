@@ -199,7 +199,7 @@ export function ExceptionsPanel() {
         tabIndex={overflows ? 0 : undefined}
         role={overflows ? 'region' : undefined}
         aria-label={overflows ? 'Exceptions and warnings' : undefined}
-        className={`mt-2 -mx-1 min-h-0 flex-1 overflow-y-auto p-1 ${overflows ? FOCUS : ''}`}
+        className={`mt-2 -mx-1 min-h-0 flex-1 overflow-y-auto p-1 lg:flex-none lg:overflow-visible ${overflows ? FOCUS : ''}`}
       >
         {/* key: a new review replays the connectors and ticks. */}
         <ol key={review.review_id}>{items}</ol>

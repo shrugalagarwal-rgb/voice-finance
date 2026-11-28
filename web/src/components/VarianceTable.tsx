@@ -11,7 +11,8 @@ export const focusTableOnMount = { current: false }
 const toneClass = (f: Favourability | null) =>
   f === 'favourable' ? 'text-up' : f === 'unfavourable' ? 'text-down-fg' : 'text-fg-muted'
 
-const HEAD = 'px-3 py-1 font-medium shadow-[inset_0_-1px_0_var(--border)]'
+// First column sits on the page's left edge (shared with the KPI strip and chart).
+const HEAD = 'px-3 py-1 font-medium first:pl-0 shadow-[inset_0_-1px_0_var(--border)]'
 
 const cash = (v: number | null, cur: string, signed = false) => (v === null ? '—' : money(v, cur, { signed }))
 
@@ -57,7 +58,7 @@ function TableRow({ row, cur, active, warnings }: { row: ReviewRow; cur: string;
       aria-current={active ? 'true' : undefined}
       className={`hover:bg-[rgba(255,255,255,0.03)] ${active ? 'bg-card-2' : ''} ${excluded ? 'text-fg-muted' : ''}`}
     >
-      <th scope="row" className="px-3 py-1 text-left font-normal">
+      <th scope="row" className="px-3 py-1 text-left font-normal first:pl-0">
         {excluded ? (
           label
         ) : (
@@ -108,7 +109,7 @@ function TableRow({ row, cur, active, warnings }: { row: ReviewRow; cur: string;
 function TotalRow({ label, t, cur }: { label: string; t: Pick<Totals, 'budget' | 'actual' | 'variance' | 'variance_percent'>; cur: string }) {
   return (
     <tr className="border-t border-border">
-      <th scope="row" className="px-3 py-1 text-left font-medium">{label}</th>
+      <th scope="row" className="px-3 py-1 text-left font-medium first:pl-0">{label}</th>
       <td className="num px-3 py-1 text-right">{cash(t.budget, cur)}</td>
       <td className="num px-3 py-1 text-right">{cash(t.actual, cur)}</td>
       <td className="num px-3 py-1 text-right">{`${arrow(t.variance)} ${money(t.variance, cur, { signed: true })}`}</td>
@@ -151,8 +152,8 @@ export function VarianceTable() {
   return (
     <table ref={tableRef} tabIndex={-1} className="w-full text-sm text-fg">
       <caption className="sr-only">{`Budget vs actual, ${review.period}${vs}, ${cur}`}</caption>
-      {/* Sticky only at lg (the page scrolls below it). Hairline on each th: borders do not stick under border-collapse. */}
-      <thead className="bg-bg lg:sticky lg:top-0">
+      {/* Not sticky: a sticky header would sit under the sticky top bar. Hairline on each th (borders do not show under border-collapse). */}
+      <thead>
         <tr className="text-xs text-fg-muted">
           <th scope="col" className={`${HEAD} text-left`}>Line</th>
           <th scope="col" className={`${HEAD} text-right`}>Budget</th>

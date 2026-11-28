@@ -60,7 +60,7 @@ export function CommandBar({ keysOn }: { keysOn: boolean }) {
     <section
       ref={barRef}
       onClickCapture={() => (actedInBar.current = true)}
-      className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 rounded-full border border-[rgba(255,255,255,0.1)] bg-card px-3 shadow-[0_6px_24px_rgba(0,0,0,0.35)] md:gap-4 md:px-4"
+      className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 rounded-full bg-[rgba(255,255,255,0.03)] px-3 md:gap-4 md:px-4"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <motion.span

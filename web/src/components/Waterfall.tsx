@@ -37,7 +37,7 @@ const NOTE_LINE = 14 // excluded-lines note under the x labels
 const GHOST = [0.5, 0.58, 0.62, 0.56, 0.6, 0.52, 0.64] // placeholder bar heights (fraction of plot)
 const GROW = 0.24 // seconds per bar
 const STAGGER_MAX = 0.06 // seconds between bar starts
-const ALL_DONE = 0.6 // every bar has finished by this many seconds, for any bar count
+const ALL_DONE = 0.4 // every bar has finished by this many seconds (+ the 60 ms chart reveal stays under 500 ms)
 
 const cents = (v: number) => Math.round(v * 100)
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi))
@@ -219,8 +219,8 @@ export function Waterfall() {
     <section aria-busy={working || undefined} className="flex h-full w-full min-h-0 flex-col">
 
       <h2 className="text-sm font-medium text-fg">{title}</h2>
-      {/* lg floor: more rules under the chart scroll the page instead of squeezing the plot. */}
-      <div ref={boxRef} className="relative mt-3 min-h-0 flex-1 lg:min-h-[180px]">
+      {/* lg: a fixed responsive height (260 to 380 px, 34vh), so the rail never stretches the chart. */}
+      <div ref={boxRef} className="relative mt-4 min-h-0 flex-1 lg:h-[clamp(260px,34vh,380px)] lg:flex-none">
         {geo && (
           <svg
             width={size.w}

@@ -1,8 +1,7 @@
 import { currentClock, currentEpoch, localBusy, useStore, type Store } from './store'
 import { decide, flush, skip, type Action, type Prev } from './poll-logic'
-import { mockReview } from '../mocks/details'
-import details from '../mocks/details_marketing_advertising.json'
-import type { Details, StateSnapshot } from './types'
+import { mockDetails, mockReview } from '../mocks/details'
+import type { StateSnapshot } from './types'
 
 const POLL_MS = 1000
 const OFFLINE_POLL_MS = 2000
@@ -138,6 +137,8 @@ function replayMock(): () => void {
   const apply: Store['apply'] = (event, payload) => {
     if (currentEpoch() === e0) useStore.getState().apply(event, payload)
   }
+  // The drawer data comes from the replayed review, so ?mock=issues shows its own file, not the clean sample.
+  const drill = mockDetails('marketing|advertising', sample)
   const timers = [
     setTimeout(
       () =>
@@ -156,7 +157,9 @@ function replayMock(): () => void {
         }),
       4000,
     ),
-    setTimeout(() => apply('details.open', details as unknown as Details), 4600),
+    setTimeout(() => {
+      if (!('code' in drill)) apply('details.open', drill)
+    }, 4600),
   ]
   return () => timers.forEach((t) => clearTimeout(t))
 }
