@@ -78,6 +78,32 @@ Group C judges (from search snippets only):
 
 ---
 
+## 4b. Merged from the teammate 150-minute plan (decided 2026-11-28)
+
+Decisions: (1) NVIDIA from SEC filings stays the headline demo. (2) A synthetic Excel workbook is a second company config, shown as proof the engine is reusable. (3) Polling replaces SSE.
+
+**Adopted from their plan**
+- Rule config file `company_rules.json` with rule IDs (e.g. `expense_variance_v1`), formula name, `materiality_amount`, `materiality_percent`, and favourable/unfavourable direction per rule. The engine applies named rules only. No model-written formula or code is ever executed.
+- Explicit edge cases with a warning, never an invented number: zero budget or base, missing value, duplicate row, mixed period or unit.
+- Review response gains `currency`, `rules_applied[]`, `warnings[]`, and per-row `source` (file, sheet, cell for Excel; XBRL tag and filing URL for SEC).
+- Same operation behind click and voice. Every core action has a click fallback.
+- Small tests with known expected outputs for both companies.
+- Rehearse twice; keep a backup click-through or recording.
+
+**Excel proof of reusable engine (P1, cut first if behind)**
+- Fixture `sample_company_q2_q3.xlsx`, synthetic, CAD, sheets Budget and Actuals for Q2 and Q3. Loader `workbook_reader.py` outputs the same internal facts structure as the XBRL loader.
+- Same engine, same API: `POST /api/review {company:"demo_co", base:"Q2", actual:"Q3"}`; `run_variance_review(company="demo_co")` works by voice.
+- UI changes only in labels: source shows sheet and cell instead of filing link; currency comes from the response; no waterfall change.
+- Start only after the NVIDIA click and voice path works end to end. Do not claim arbitrary workbook support: one fixed layout, one config.
+
+**Still ours, not in their plan:** Decimal math, tie-out checks, fiscal-period guard, "not in filing" refusal, golden test on filed NVIDIA numbers.
+
+**Proposed checkpoints** (our 6 h): contract agreed in first 15 min; 2:00 review by click plus one voice command end to end; 3:30 voice drill-down and real data; 4:30 no new features; 5:15 code freeze except demo-breaking bugs.
+
+**New [VERIFY]:** Decimal serialisation (string or number) in `Review`; their plan assumes numeric JSON.
+
+---
+
 ## 5. Demo script (3 min)
 
 | Time | Beat | Say / show |
@@ -104,7 +130,7 @@ Mac mic → VoiceOS (Agent Mode)
             ▼
    FastAPI backend ◄── REST (click fallback) ── React web app
     ├ edgar_client.py (fetch + cache)                ▲
-    ├ engine/ (metrics, variance, tie-outs)          │ SSE /api/events
+    ├ engine/ (metrics, variance, tie-outs)          │ poll /api/state
     ├ report.py                                      │
     └ in-memory state ───────────────────────────────┘
 ```
@@ -251,12 +277,12 @@ Base `http://localhost:8000`
 | POST | `/api/review` | `{company, base, actual}` | `Review` |
 | POST | `/api/details` | `{review_id, metric}` | `{variance, facts[], tieouts[]}` |
 | POST | `/api/report` | `{review_id, audience}` | `{markdown, bullets:[{text, fact_ids[]}]}` |
-| GET | `/api/state` | — | last review + open drawer metric |
-| GET | `/api/events` | — | SSE stream |
+| GET | `/api/state` | — | `{seq, event, review, drawer_metric, details?, report?}`: everything the UI needs. Polled every 1 s |
+| GET | `/api/review/latest` | — | Alias: the latest `Review` only (from the teammate plan) |
 | GET | `/api/health` | — | `{ok, cache_loaded, guidance_loaded}` |
 
-SSE events:
-| Event | Payload | UI reaction |
+State polling (replaces SSE, decided 2026-11-28). Backend keeps one in-memory `state`. Every voice or click action sets `state.event = {type, payload}` and increments `state.seq`. The frontend polls `GET /api/state` every 1 s and reacts only when `seq` changes. Same UI reactions as before:
+| `event.type` | Payload | UI reaction |
 |---|---|---|
 | `listening` | `{tool, utterance?}` | Command bar shows tool name, "Working…" |
 | `review.ready` | `Review` | KPIs count up, waterfall animates, checks tick in |
@@ -264,6 +290,8 @@ SSE events:
 | `report.ready` | report payload | Report panel types in |
 | `refusal` | `{metric, message}` | Amber "Not in filing" toast |
 | `error` | `{message}` | Red toast plus Retry |
+
+A tool call that finishes inside one poll window still shows `listening` briefly: the frontend plays a minimum 400 ms "Working…" state before applying the result. Backend must never reuse or reset `seq` while running. A server restart clears state, so the frontend treats a lower `seq` as a fresh state.
 
 Forward the user's utterance if VoiceOS passes it [VERIFY]. If not, show tool name and arguments.
 
@@ -381,7 +409,7 @@ Spring for the drawer, ease-out for bars. No overshoot easing on numbers or tabl
 
 ## 13. Frontend: inspiration sources
 
-Firecrawl scrape of the user's bookmark list on 2026-11-28. Gallery sites are image-based, so scrapes returned names and descriptions, not visuals. Browse them by eye before building.
+Firecrawl scrape of the user's bookmark list on 2026-11-28 (second pass added 21st.dev, Mobbin, Manus, Footer; getlayers.io was a wrong domain, real one is getlayers.ai). Gallery sites are image-based, so scrapes returned names and descriptions, not visuals. Browse them by eye before building.
 
 | Source | From scrape | Use for |
 |---|---|---|
@@ -390,15 +418,17 @@ Firecrawl scrape of the user's bookmark list on 2026-11-28. Gallery sites are im
 | **Watermelon UI** ui.watermelon.sh | Dashboards (Capitalio, Gridline, Tallie, portfolio), Data Table, Sheet, macOS Sidebar, Contextual AI Bar, Voice Transcribe, Voice Chat Disclosure, Voice Note | Voice Transcribe / Contextual AI Bar as command-bar pattern; Sheet for drawer; Capitalio and Tallie for finance layout reference |
 | **Motion** motion.dev | React/JS/Vue animation (ex Framer Motion): layout animations, AnimatePresence, springs. **AnimateNumber is Motion+ only (paid)** | Drawer enter/exit, layout shifts. Don't use AnimateNumber |
 | **GSAP** gsap.com | Pricing page lists Core, ScrollTrigger, Draggable, Flip, MotionPath, Observer, ScrollTo, Text | Optional, waterfall timeline only. Don't mix with Motion on one element. Check license [VERIFY] |
-| **Bento Grids** bentogrids.com | Curated bento layouts | Tile proportions |
 | **ThreeUI** threeui.com | Three.js components and templates; Glass AI Button, Spark Badge | Optional mic button style. No WebGL on data areas |
 | **Haikei** haikei.app | SVG generators (blob scene, layered waves, low poly, blurry gradient), SVG/PNG export | One static title-screen SVG, zero runtime cost |
-| **GetLayers** getlayers.ai | Templates, 3D scenes, shader backgrounds, text animations | Reference for intro card or video |
-| **CTA.gallery** | CTA inspiration | One primary button per screen |
-| **Navbar Gallery** | Navbar inspiration | Top bar: logo left, period chip centre, status right |
-| **404s.design** | Creative error pages | Tone for refusal and error toasts: plain, confident, with a recovery action |
-| **Minimal Gallery** | Hand-picked minimal sites | Whitespace and type restraint |
-| Mobbin, Manus, Footer gallery, "12,000 components" site | Not scraped | — |
+| **GetLayers** getlayers.ai (not .io) | 65 cinematic marketing-site templates, filterable by tone (37 dark) and industry (6 Fintech: Kelder, Held-Mint, Flora, Stride, Lumen, Stackside). Prompts for premium layers are paywalled | Mood reference for title card or pitch intro only. Marketing-site style, wrong for the data screen |
+| **CTA.gallery** | Image gallery of CTA sections; scrape returned names only | One primary button per screen. Browse by eye |
+| **Navbar Gallery** | 519 navbars by type: Mega Menu 144, Dropdown 127, Full Screen 105, Static 82, Side Bar 51 | Use the Static type: logo left, period chip centre, status right. No mega menu |
+| **404s.design** | Gallery of 404 pages; scrape returned names only | Tone for the not-found page and error toasts: plain, confident, one recovery action |
+| **Minimal Gallery** minimal.gallery | Has a Finance tag: Fey, Index, Runway Financial, Pipe, Tempo, Slash, Imprint, Xapo Bank, Acctual, Valar | Browse the Finance tag for whitespace and type restraint. Fey (feyapp.com) is the closest dark finance reference |
+| **21st.dev** | 12,000+ React/Tailwind/shadcn components: Cards & grids 1.4K, Buttons 1.8K, Navigation 559. Has AI Voice Input, AI Loader, Number Ticker. Free tier: 2 copies per day | Mic button (AI Voice Input) and loader. Source lands in repo as shadcn registry code |
+| **Bento Grids** bentogrids.com | 286 bento examples, filter Dark/Light | Tile proportions for the KPI row |
+| **Mobbin** | 600k+ screens. Finance+ (60 investment/banking/crypto apps) is Team plan only | Free account: browse dashboard and onboarding patterns by eye |
+| Footer.design, Manus | Footer gallery; Manus is a light-theme product landing page | Not useful: single-screen app, no footer to design |
 
 **Fast picks (copy source into `src/components/ui/`, no extra dependency per component):**
 1. KPI numbers: Motion-Primitives Sliding Number.
@@ -410,13 +440,40 @@ Firecrawl scrape of the user's bookmark list on 2026-11-28. Gallery sites are im
 
 ---
 
+## 13b. Frontend: anti-AI-slop checklist (applied to this app)
+
+Source: the 24-item anti-ai-slop-website checklist, mapped to a local single-screen Vite + React dashboard. Items marked N/A need a public multi-page site. Not yet verified by Lighthouse: run it after T08 and fill the scores.
+
+| # | Item | Verdict for Voice Finance | Action |
+|---|---|---|---|
+| 1 | SSR / pre-render | N/A. Live polling dashboard, no SEO need | Ship a real `index.html` shell with title, meta, and a `<noscript>` line |
+| 2 | Clean page source | Do | `lang="en"`, charset, viewport; `header`/`nav`/`main`/`section`; one `h1` (may be visually hidden) |
+| 3 | No source maps in prod | Do | `build.sourcemap: false` in `vite.config.ts` |
+| 4 | Small bundles | Do | Named lucide imports only; lazy-load SourceDrawer and ReportPanel; main chunk under 200 KB gzip; Dot Field lazy or dropped |
+| 5 | Clean console | Do | No `console.log`, no React key warnings, no failed asset 404s |
+| 6-8 | robots, sitemap, llms.txt | Skip for demo | If deployed publicly: `robots.txt` only |
+| 9-11 | Unique title, meta, h1 | Do | Title "Voice Finance · Hands-free earnings analyst", one 140-160 char description, one `h1` |
+| 12 | Canonical | Only if deployed | Add with final URL |
+| 13-14 | Internal links, breadcrumbs | N/A | Single screen |
+| 15 | Alt text | Do | Waterfall `role="img"` with `aria-label` summary, variance table is the text fallback; decorative icons `aria-hidden` |
+| 16-17 | JSON-LD, LocalBusiness | N/A | Skip |
+| 18 | OG / Twitter image | Do | One 1200x630 image plus og:title/description/image, `twitter:card=summary_large_image`, for sharing the pitch link |
+| 19 | No placeholder text | Do | Grep for "Lorem", "TODO", "Company Name", "example". Mock numbers must be labelled fake and never reach the demo |
+| 20 | Favicon | Do | Custom SVG favicon plus 180 px apple-touch-icon; remove the Vite default |
+| 21 | Branded 404 | Do | Unknown route shows a not-found screen with nav and a "Back to review" action; add `noindex` |
+| 22 | Custom domain | Skip | Optional after the hackathon |
+
+Task for Opus: add this as `tasks/T09.md` (polish pass, after T08) and have the `frontend-coder` subagent do items 2-5, 9-11, 15, 18-21. Report in the skill's format: Fixed / Already good / Needs input / Scores.
+
+---
+
 ## 14. Frontend: implementation notes
 
 ```
 web/src/
   app/App.tsx            # grid layout
   lib/api.ts             # REST (click fallback)
-  lib/events.ts          # SSE client, auto-reconnect
+  lib/poll.ts            # polls /api/state every 1 s, seq change detection
   lib/store.ts           # Zustand: status, review, drawerMetric, report, lastUtterance
   lib/format.ts          # $B, %, signed, tabular
   components/ TopBar, CommandBar, KpiTile, Waterfall, ChecksPanel,
@@ -425,7 +482,7 @@ web/src/
 ```
 - Components read only from the store, so voice and click render identically.
 - On load, call `/api/state` to survive a refresh mid-demo.
-- **Mock-first:** build against `mocks/review.json` (obviously fake numbers) from hour 1. A `?mock=1` flag replays the 3 SSE events on a timer for design work and as a last-resort demo.
+- **Mock-first:** build against `mocks/review.json` (obviously fake numbers) from hour 1. A `?mock=1` flag replays the 3 state events on a timer for design work and as a last-resort demo.
 - Formatting: money `$56.4B` (under $1B: `$842M`); percent `74.6%`; margin change `+0.4 pts`; always signed with a true minus (U+2212); never more precision than the 10-Q prints.
 
 ---
@@ -434,9 +491,9 @@ web/src/
 
 | Time | Backend (MCP + API) | Data (EDGAR + engine + tests) | Frontend (user) |
 |---|---|---|---|
-| 0:00–0:45 | Hello-world MCP tool by voice on the Mac. FastAPI skeleton plus SSE heartbeat | Resolve all [VERIFY]s. Fetch cache | Vite, Tailwind, shadcn, tokens, fonts, grid with mock data |
+| 0:00–0:45 | Hello-world MCP tool by voice on the Mac. FastAPI skeleton plus `/api/state` with `seq` | Resolve all [VERIFY]s. Fetch cache | Vite, Tailwind, shadcn, tokens, fonts, grid with mock data |
 | 0:45–2:00 | `/api/review`, `run_variance_review` | Period extraction, metrics, tie-outs, **golden test** | KPI tiles, Waterfall, Checks on mocks |
-| 2:00–3:30 | `/api/details`, `get_variance_details`, SSE events | Lineage, filing URLs, guidance, quotes, segments | Drawer, command bar, SSE client, voice → UI live |
+| 2:00–3:30 | `/api/details`, `get_variance_details`, state events | Lineage, filing URLs, guidance, quotes, segments | Drawer, command bar, polling client, voice → UI live |
 | 3:30–4:30 | `/api/report`, `generate_review_report`, refusal | Report bullets with fact ids, materiality | Report panel, toasts, refusal state, shortcuts |
 | 4:30–5:30 | End-to-end rehearsal on the Mac | Re-run golden test, edge cases | Motion polish, reduced motion, contrast |
 | 5:30–6:00 | **Code freeze.** Record backup video. Rehearse 3 times | README | 3 pitch slides max |
