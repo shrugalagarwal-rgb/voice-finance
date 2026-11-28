@@ -1,0 +1,3 @@
+#!/bin/sh
+sed -i.bak '/^Co-[Aa]uthored-[Bb]y:.*\(Claude\|Anthropic\|Codex\|OpenAI\)/Id' "$1"
+rm -f "$1.bak"
