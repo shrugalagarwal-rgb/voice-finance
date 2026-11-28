@@ -1,0 +1,28 @@
+{
+  "company_id": "demo_co",
+  "company_name": "Demo Company",
+  "currency": "CAD",
+  "version": "2026-11-28.1",
+  "rules": {
+    "expense_variance": {
+      "rule_id": "expense_variance_v1",
+      "name": "Expense budget variance",
+      "applies_to": "expense",
+      "formula": "actual - budget",
+      "unfavourable_when": "positive",
+      "materiality_amount": 10000,
+      "materiality_percent": 5,
+      "materiality_logic": "all"
+    },
+    "revenue_variance": {
+      "rule_id": "revenue_variance_v1",
+      "name": "Revenue budget variance",
+      "applies_to": "revenue",
+      "formula": "actual - budget",
+      "unfavourable_when": "negative",
+      "materiality_amount": 10000,
+      "materiality_percent": 5,
+      "materiality_logic": "all"
+    }
+  }
+}

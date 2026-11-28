@@ -1,0 +1,43 @@
+{
+  "review_id": "review-698908a421f2",
+  "row_key": "marketing|advertising",
+  "metric": "variance",
+  "period": "Q3",
+  "step": {
+    "metric": "variance",
+    "rule_id": "expense_variance_v1",
+    "formula": "actual - budget",
+    "inputs": {
+      "actual": 140000,
+      "budget": 100000
+    },
+    "expression": "140000 - 100000 = 40000",
+    "result": 40000,
+    "outcome": null
+  },
+  "rule": {
+    "rule_id": "expense_variance_v1",
+    "name": "Expense budget variance",
+    "applies_to": "expense",
+    "formula": "actual - budget",
+    "variance_percent_formula": "(actual - budget) / budget * 100",
+    "unfavourable_when": "positive",
+    "materiality_amount": 10000,
+    "materiality_percent": 5.0,
+    "materiality_logic": "all"
+  },
+  "source": {
+    "file": "sample_company_q2_q3.xlsx",
+    "sheet": "Q3 Actuals",
+    "row": 5,
+    "budget_cell": "C5",
+    "actual_cell": "D5"
+  },
+  "compare_source": {
+    "file": "sample_company_q2_q3.xlsx",
+    "sheet": "Q2 Actuals",
+    "row": 5,
+    "budget_cell": "C5",
+    "actual_cell": "D5"
+  }
+}
