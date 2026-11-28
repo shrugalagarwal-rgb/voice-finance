@@ -19,6 +19,7 @@ def main() -> None:
         "review_q3_vs_q2.json": review,
         "details_marketing_advertising.json": get_variance_details(review, "Marketing", "Advertising"),
         "trace_marketing_advertising_variance.json": trace_calculation(review, "variance", "marketing|advertising"),
+        "review_q3_vs_q2_with_issues.json": run_review("demo_co", "Q3", "Q2", workbook="with_issues"),
     }
     for name, model in files.items():
         (OUT / name).write_text(model.model_dump_json(indent=2) + "\n")

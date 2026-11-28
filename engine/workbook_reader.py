@@ -7,7 +7,7 @@ Workbook schema (one sheet per period, named "<period> Actuals", e.g. "Q3 Actual
     A3  "Period"     B3  e.g. Q3                -> must match the sheet name
     row 4  headers: Department | Category | Budget | Actual | Line Type   (any column order)
     row 5+ one line per department/category. Budget/Actual are numeric cells.
-           Line Type is "Expense" or "Revenue". Rows whose Department starts with "Total" are ignored.
+           Line Type is "Expense" or "Revenue". Total/Subtotal/Grand Total rows (in Department or Category) are ignored.
 
 Other sheets (e.g. "About") are ignored. The reader never guesses: a missing, text or
 duplicate value becomes an "error" issue on that line and the engine excludes the line.
@@ -18,7 +18,6 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-import zipfile
 from collections import defaultdict
 from dataclasses import dataclass, replace
 from decimal import Decimal
@@ -28,7 +27,6 @@ from typing import Any
 
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
-from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.worksheet.worksheet import Worksheet
 
 from .errors import EngineError
@@ -46,6 +44,12 @@ REQUIRED_HEADERS = {
     "line_type": "Line Type",
 }
 _PERIOD_RE = re.compile(r"^Q[1-4]$")
+# "Total", "Subtotal", "Sub-total", "Grand Total", "Marketing Total". Not "Total Rewards".
+_TOTAL_RE = re.compile(r"^(?:.*\s)?(?:grand\s+|sub[\s-]?)?total$")
+
+
+def is_total_label(s: str | None) -> bool:
+    return bool(s) and bool(_TOTAL_RE.match(norm_label(s)))
 
 
 def normalize_period(period: str) -> str:
@@ -114,7 +118,7 @@ def read_workbook(path: str | Path, periods: list[str]) -> WorkbookData:
         raise EngineError("workbook_not_found", f"Workbook not found: {path.name}") from None
     try:
         wb = load_workbook(BytesIO(raw), data_only=True)
-    except (InvalidFileException, zipfile.BadZipFile, KeyError, OSError) as e:
+    except Exception as e:  # any load failure is a bad input file, never a crash
         raise EngineError("invalid_workbook", f"{path.name} is not a readable .xlsx workbook: {e}") from None
     try:
         available = tuple(sorted(n[: -len(SHEET_SUFFIX)] for n in wb.sheetnames if n.endswith(SHEET_SUFFIX)))
@@ -200,7 +204,7 @@ def _read_sheet(ws: Worksheet, period: str) -> PeriodSheet:
         if all(_text(v) is None for v in values.values()):
             continue
         dept, cat = _text(values["department"]), _text(values["category"])
-        if dept and norm_label(dept).startswith("total"):
+        if is_total_label(dept) or is_total_label(cat):
             warnings.append(
                 EngineWarning(
                     code="total_row_ignored",

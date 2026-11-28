@@ -51,11 +51,20 @@ trace = trace_calculation(review, "variance", "marketing|advertising")
 - **One sheet per period**, named `"<period> Actuals"` (`Q2 Actuals`, `Q3 Actuals`). Other sheets are ignored.
 - **Header cells.** `B2` holds the currency, which must equal the rules currency. `B3` holds the period, which must match the sheet name.
 - **Headers in row 4**, in any column order: `Department | Category | Budget | Actual | Line Type`.
-- **Lines from row 5.** Budget and Actual must be numeric cells. Line Type is `Expense` or `Revenue`. Rows whose Department starts with "Total" are ignored, because the engine computes totals itself.
+- **Lines from row 5.** Budget and Actual must be numeric cells. Line Type is `Expense` or `Revenue`. Total, Subtotal and Grand Total rows (in Department or Category) are ignored, because the engine computes totals itself.
 - **Expected demo result (Q3 vs Q2):**
   - Expenses: budget 350,000, actual 398,000, variance +48,000 (+13.71%)
   - Revenue: budget 580,000, actual 560,000, variance −20,000 (−3.45%)
   - Exceptions: Marketing/Advertising +40,000 (C5/D5), Sales/Product Revenue −32,000, Engineering/Cloud Hosting +16,000, Sales/Services Revenue +12,000
+
+### Second demo workbook: `data/sample_company_q2_q3_with_issues.xlsx`
+
+`run_review("demo_co", "Q3", "Q2", workbook="with_issues")`. This is the clean data plus two problems, for showing warnings on screen:
+- **Engineering/Software Licences:** budget 0, actual 12,000. Variance % is `null`, the line is flagged on the amount test alone, and there's a `zero_budget` warning.
+- **Operations/Utilities:** the Q3 actual is blank (cell D15). The line is excluded and the drill-down explains why. No number is invented.
+- **Expected result:** expense budget 350,000, actual 410,000, variance +60,000; 5 exceptions; 1 excluded line; status `complete_with_warnings`. Sample output: `data/samples/review_q3_vs_q2_with_issues.json`.
+
+`WORKBOOKS["demo_co"]` lists the named workbooks (`clean`, `with_issues`). The API can offer them as the "Load demo workbook" choice.
 
 ## Company rules (`data/company_rules.json`)
 
@@ -74,7 +83,7 @@ trace = trace_calculation(review, "variance", "marketing|advertising")
 | Duplicate department+category | Every copy excluded (`duplicate_row`); no summing or picking |
 | Unknown or missing Line Type, missing label | Line excluded; no rule is guessed |
 | Line only in one period | `not_in_compare_period` (info) / `missing_in_period` (warning) |
-| Unusable compare row | Current period still calculated; compare totals withheld with a warning |
+| Unusable compare row, or a compare line with no current match | Current period still calculated; compare totals for that line type withheld with a warning. A compare row's own data notes stay on the row as `compare_*` info notes |
 | Currency ≠ rules, B3 period ≠ sheet name, missing headers, bad file, unknown period | `EngineError`, no review |
 
 ## Not done yet
