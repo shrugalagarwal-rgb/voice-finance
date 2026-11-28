@@ -1,4 +1,25 @@
-# React + TypeScript + Vite
+# Voice Finance web app
+
+## Run on a Mac
+
+Needs **Node 20.19+ or 22.12+** (Vite 8). Check with `node -v`.
+
+```bash
+cd web
+npm ci
+npm run build
+npm run preview -- --host --port 5173
+```
+
+Open http://localhost:5173. Other devices on the same network can use `http://<mac-ip>:5173`, which preview prints as "Network".
+
+- **Backend:** the app expects the FastAPI backend at http://localhost:8000. `npm run preview` (and `npm run dev`) proxy `/api` to it.
+- **No backend:** open http://localhost:5173/?mock=1 for the clean demo workbook, or `/?mock=issues` for the workbook with data problems. Both replay the real engine sample output.
+- **Checks:** `npm run check` (formatter and polling self-checks), `npx oxlint src`.
+
+---
+
+# React + TypeScript + Vite (template notes)
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
