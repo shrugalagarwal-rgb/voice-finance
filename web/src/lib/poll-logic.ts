@@ -75,10 +75,15 @@ export function decide(prev: Prev, snap: StateSnapshot, cur: Current): Step {
   if (prev.seq === null || snap.seq < prev.seq) {
     return { actions: [{ kind: 'reconcile', snap, clear: true }, ...eventActions(snap)], next }
   }
-  if (!changed(snap, cur)) return { actions: eventActions(snap), next }
+  const tool = snap.event ? DELAYED[snap.event.type] : undefined
+
+  // Same screen as already shown (e.g. a repeated review): nothing to redraw, but a "Working" from its listening must still end.
+  if (!changed(snap, cur)) {
+    const settle: Action[] = tool !== undefined ? [{ kind: 'reconcile', snap, clear: false }] : []
+    return { actions: [...settle, ...eventActions(snap)], next }
+  }
 
   // A result that changed the screen, without its "Working" shown first: flash it for 400 ms, then reconcile.
-  const tool = snap.event ? DELAYED[snap.event.type] : undefined
   if (tool !== undefined && cur.tool !== tool) {
     return { actions: [{ kind: 'listening', tool }, { kind: 'hold' }], next: { seq: snap.seq, pending: snap } }
   }

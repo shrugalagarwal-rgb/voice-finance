@@ -5,18 +5,20 @@ import type { Favourability, RuleApplied, ReviewRow } from './types.ts'
 const MINUS = '−'
 
 // Zero (after rounding) is never signed. The sign sits after the code ("CAD −20,000"), U+2212 not ASCII hyphen.
+// The engine value goes to Intl as-is: no multiply or round, so an engine cent is never changed.
+// shortcut: whole numbers show no cents, any fraction shows 2 dp (Intl rounds only at display), so a sub-cent value shows "0.00".
 export function money(v: number, currency: string, opts: { signed?: boolean } = {}): string {
-  const cents = Math.round(v * 100)
   const abs = new Intl.NumberFormat('en-CA', {
     style: 'currency',
     currency,
     currencyDisplay: 'code',
-    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
     maximumFractionDigits: 2,
   })
-    .format(Math.abs(cents) / 100)
+    .format(Math.abs(v))
     .replace(/ /g, ' ')
-  const sign = cents < 0 ? MINUS : cents > 0 && opts.signed ? '+' : ''
+  const zero = !/[1-9]/.test(abs) // shown as zero, so never signed
+  const sign = zero ? '' : v < 0 ? MINUS : opts.signed ? '+' : ''
   const at = abs.indexOf(' ') + 1
   return abs.slice(0, at) + sign + abs.slice(at)
 }

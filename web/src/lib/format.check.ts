@@ -35,8 +35,10 @@ check('money negative U+2212', money(-20000, 'CAD', { signed: true }), `CAD ${MI
 check('money negative unsigned still minus', money(-20000, 'CAD'), `CAD ${MINUS}20,000`)
 check('money positive unsigned has no plus', money(48000, 'CAD'), 'CAD 48,000')
 check('money zero unsigned', money(0, 'CAD', { signed: true }), 'CAD 0')
-check('money tiny rounds to zero, unsigned', money(-0.004, 'CAD', { signed: true }), 'CAD 0')
-check('money tiny positive rounds to zero', money(0.001, 'CAD', { signed: true }), 'CAD 0')
+check('money tiny rounds to zero, unsigned', money(-0.004, 'CAD', { signed: true }), 'CAD 0.00')
+check('money tiny positive rounds to zero', money(0.001, 'CAD', { signed: true }), 'CAD 0.00')
+check('money engine cents kept', money(35184372088832.02, 'CAD'), 'CAD 35,184,372,088,832.02')
+check('money engine cents signed', money(-35184372088832.02, 'CAD', { signed: true }), `CAD ${MINUS}35,184,372,088,832.02`)
 check('money no ASCII hyphen', money(-5, 'CAD').includes('-'), false)
 
 // pct: 2 dp as given, null is an em dash, zero unsigned

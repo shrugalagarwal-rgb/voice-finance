@@ -1,4 +1,4 @@
-import { beginLocal, currentEpoch, endLocal, retryByTool, useStore } from './store'
+import { beginLocal, currentEpoch, endLocal, retryByTool, useStore, type StoreState } from './store'
 import { isMock } from './poll'
 import { mockDetails } from '../mocks/details'
 import review from '../mocks/review.json'
@@ -39,12 +39,16 @@ function start(tool: string): void {
   useStore.getState().apply('listening', { tool })
 }
 
-function fail(e: unknown): void {
+// 404 is a refusal (the engine has no such thing); anything else is an error. Same mapping for review and details.
+function refuseOrFail(e: unknown, metric: string): void {
+  if (e instanceof HttpError && e.status === 404) {
+    useStore.getState().apply('refusal', { metric, message: e.message })
+    return
+  }
   useStore.getState().apply('error', { message: e instanceof Error ? e.message : String(e) })
 }
 
 let detailsSeq = 0
-let lastRowKey: string | null = null
 
 // A request that outlives reset() must not repopulate the screen. Compare the epoch before applying.
 // beginLocal/endLocal keep poll snapshots from overwriting the result while the request is in flight.
@@ -58,7 +62,7 @@ export async function runReview(): Promise<void> {
       : await request<Review>('POST', '/review', { company_id: 'demo_co', period: 'Q3', compare_period: 'Q2' })
     if (currentEpoch() === e0) useStore.getState().apply('review.ready', r)
   } catch (e) {
-    if (currentEpoch() === e0) fail(e)
+    if (currentEpoch() === e0) refuseOrFail(e, 'review')
   } finally {
     endLocal()
   }
@@ -68,9 +72,8 @@ export async function runReview(): Promise<void> {
 export async function openDetails(rowKey: string): Promise<void> {
   const seq = ++detailsSeq
   const e0 = currentEpoch()
-  lastRowKey = rowKey
   start('get_variance_details')
-  useStore.getState().openDrawer(rowKey)
+  useStore.getState().openDrawer(rowKey) // also sets selectedMetric, which the voice retry reads as "last requested row"
   beginLocal()
   try {
     const current = useStore.getState().review
@@ -81,12 +84,9 @@ export async function openDetails(rowKey: string): Promise<void> {
     useStore.getState().apply('details.open', r)
   } catch (e) {
     if (seq !== detailsSeq || currentEpoch() !== e0) return
-    if (e instanceof HttpError && e.status === 404) {
-      useStore.getState().apply('refusal', { metric: rowKey, message: e.message })
-      return
-    }
-    useStore.getState().closeDrawer() // a skeleton must not stay up after a failed request
-    fail(e)
+    // a skeleton must not stay up after a failed request (a 404 shows its refusal inside the drawer instead)
+    if (!(e instanceof HttpError && e.status === 404)) useStore.getState().closeDrawer()
+    refuseOrFail(e, rowKey)
   } finally {
     endLocal()
   }
@@ -116,14 +116,21 @@ export async function runReport(audience = 'CFO'): Promise<void> {
       : await request<Report>('POST', '/report', { review_id: useStore.getState().review?.review_id ?? '', audience })
     if (currentEpoch() === e0) useStore.getState().apply('report.ready', r)
   } catch (e) {
-    if (currentEpoch() === e0) fail(e)
+    if (currentEpoch() === e0) useStore.getState().apply('error', { message: e instanceof Error ? e.message : String(e) })
   } finally {
     endLocal()
   }
 }
 
-retryByTool.run_variance_review = () => void runReview()
-retryByTool.get_variance_details = () => {
-  if (lastRowKey !== null) void openDetails(lastRowKey)
+// The row a details retry opens: the drawer's row, else the last requested (selected) row, else the first exception.
+const retryRow = (s: StoreState): string | null => s.drawerMetric ?? s.selectedMetric ?? s.review?.exceptions[0] ?? null
+const again = (run: () => Promise<void>): (() => void) => () => void run()
+
+// Voice tool names and the click path share one handler per command.
+retryByTool.run_variance_review = () => again(runReview)
+retryByTool.run_budget_variance_review = () => again(runReview)
+retryByTool.generate_review_report = () => again(() => runReport())
+retryByTool.get_variance_details = (s) => {
+  const row = retryRow(s)
+  return row === null ? null : () => void openDetails(row)
 }
-retryByTool.generate_review_report = () => void runReport()

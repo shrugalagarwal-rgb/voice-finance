@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button'
 
 const REFUSAL_MS = 6000
 
-// The store prefixes refusals with "Not in filing: "; the title already says it.
-const refusalBody = (message: string) => message.replace(/^Not in filing:\s*/, '')
+// The store prefixes refusals with "Not in the workbook: "; the title already says it.
+const refusalBody = (message: string) => message.replace(/^Not in the workbook:\s*/, '')
 
 function ToastItem({ toast }: { toast: Toast }) {
   const reduce = useReducedMotion()
@@ -57,7 +57,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       <div className="min-w-0 flex-1">
         {isRefusal ? (
           <>
-            <p className="text-sm font-medium text-manual">Not in filing</p>
+            <p className="text-sm font-medium text-manual">Not in the workbook</p>
             <p className="text-sm text-fg">{refusalBody(toast.message)}</p>
           </>
         ) : (
@@ -98,7 +98,7 @@ export function Toasts() {
     seen.current = toasts.map((t) => t.id)
     const refusal = fresh.filter((t) => t.kind === 'refusal').pop()
     const error = fresh.filter((t) => t.kind === 'error').pop()
-    if (refusal) setLive((l) => ({ ...l, polite: `Not in filing. ${refusalBody(refusal.message)}` }))
+    if (refusal) setLive((l) => ({ ...l, polite: `Not in the workbook. ${refusalBody(refusal.message)}` }))
     if (error) setLive((l) => ({ ...l, assertive: error.message }))
   }, [toasts])
 

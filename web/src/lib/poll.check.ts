@@ -1,5 +1,5 @@
 // Assert-based self-check for poll-logic.ts. Run with: npm run check (node src/lib/poll.check.ts).
-import { decide, drawerAllowed, flush, skip, type Action, type Current, type Prev } from './poll-logic.ts'
+import { decide, drawerAllowed, flush, skip, type Action, type Current, type Prev, type Step } from './poll-logic.ts'
 import type { Details, Refusal, Report, Review, StateSnapshot } from './types.ts'
 
 let count = 0
@@ -76,18 +76,40 @@ check('held snapshot kept', held.next.pending?.seq, 6)
 check('same seq is a no-op', describe(decide(held.next, snap(6, null, { review }), cur()).actions), '')
 check('same seq keeps the held snapshot', decide(held.next, snap(6, null), cur()).next.pending?.seq, 6)
 
-// Identical state: no Working flash, whatever the event says.
+// Identical state: no Working flash, but the result still settles (ends any Working from its listening).
 check(
   'identical review.ready shows no Working',
   describe(decide(at(5), snap(6, { type: 'review.ready', payload: review }, { review }), cur({ review })).actions),
-  '',
+  'reconcile review',
 )
 check(
   'click already applied the result: no Working',
   describe(
     decide(at(5), snap(6, { type: 'details.open', payload: details }, { review, details, drawer_metric: 'marketing|advertising' }), cur({ review, details, drawerMetric: 'marketing|advertising' })).actions,
   ),
-  '',
+  'reconcile review drawer',
+)
+
+// Regression (stuck "Working…"): a listening, then a repeated review.ready or details.open for the state already shown,
+// must end with a reconcile action, since the store only leaves "working" on a reconcile.
+// The store after the listening: tool set, status working. Then the repeated result arrives.
+const listened = decide(at(5), snap(6, { type: 'listening', payload: { tool: 'run_variance_review' } }), cur()).next
+const endsWorking = (step: Step): boolean => step.actions.some((a) => a.kind === 'reconcile')
+check(
+  'repeated review.ready ends working',
+  endsWorking(decide(listened, snap(7, { type: 'review.ready', payload: review }, { review }), cur({ tool: 'run_variance_review', review }))),
+  true,
+)
+check(
+  'repeated details.open ends working',
+  endsWorking(
+    decide(
+      listened,
+      snap(7, { type: 'details.open', payload: details }, { review, details, drawer_metric: 'marketing|advertising' }),
+      cur({ tool: 'get_variance_details', review, details, drawerMetric: 'marketing|advertising' }),
+    ),
+  ),
+  true,
 )
 
 // A matching tool that was already shown needs no second flash.
@@ -132,9 +154,9 @@ check('newer details.open reopens', drawerAllowed(snap(7, { type: 'details.open'
 check('newer non-details event does not reopen', drawerAllowed(snap(7, null, { drawer_metric: 'x' }), dismissed, false), false)
 check('restart reopens', drawerAllowed(snap(2, null, { drawer_metric: 'x' }), dismissed, true), true)
 check(
-  'dismissed drawer, same state: no flash',
+  'dismissed drawer, same state: no flash, drawer stays closed',
   describe(decide(at(6), snap(7, { type: 'review.ready', payload: review }, { review, drawer_metric: 'marketing|advertising', details }), dismissed).actions),
-  '',
+  'reconcile review drawer',
 )
 check(
   'dismissed drawer, newer details.open: flashed then reconciled',

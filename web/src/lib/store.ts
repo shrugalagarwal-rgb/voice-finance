@@ -65,7 +65,11 @@ const initial: StoreState = {
 }
 
 // Filled by api.ts at import time. Store never imports api, which imports store.
-export const retryByTool: Record<string, (() => void) | undefined> = {}
+// A handler reads the state at failure time and returns null when there is nothing to retry (no row to retry).
+export type RetryFor = (s: StoreState) => (() => void) | null
+export const retryByTool: Record<string, RetryFor | undefined> = {}
+export const retryFor = (tool: string | null, s: StoreState): (() => void) | null =>
+  (tool && retryByTool[tool]?.(s)) || null
 
 // Internal (not in the contract). `requested` is the metric of the newest click-driven details
 // request; `suppressed` is set when the drawer closes and cleared by the next command.
@@ -114,13 +118,13 @@ export const useStore = create<Store>()((set) => ({
         const p = payload as EventMap['listening']
         requested = null
         suppressed = false
-        set({
+        set((s) => ({
           status: 'working',
           tool: p.tool,
           lastUtterance: p.utterance ?? p.tool,
           error: null,
-          retry: retryByTool[p.tool] ?? null,
-        })
+          retry: retryFor(p.tool, s),
+        }))
         return
       }
       case 'review.ready':
@@ -167,7 +171,7 @@ export const useStore = create<Store>()((set) => ({
         const p = payload as EventMap['error']
         // The retry is for the most recent command (any seq), so a poll error still gets one when its listening was missed.
         set((s) => {
-          const retry = (s.tool && retryByTool[s.tool]) || null
+          const retry = retryFor(s.tool, s)
           return {
             status: 'error',
             error: p.message,
