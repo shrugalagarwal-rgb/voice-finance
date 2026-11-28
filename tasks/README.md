@@ -31,7 +31,7 @@ Waterfall segment bars: `segmentMetric(label)` → e.g. `'Data Center'` → `dat
 Report `fact_ids` look like `revenue:Q3 FY2027`; the metric is the part before `:`.
 
 ## Design rules (HANDOFF §12, enforced in review)
-- Use token classes: `bg-bg bg-card bg-card-2 border-border text-fg text-fg-muted text-up text-down text-total text-guide text-computed text-manual`. No raw hex in components.
+- Use token classes: `bg-bg bg-card bg-card-2 border-border text-fg text-fg-muted text-up text-down text-down-fg text-total text-guide text-computed text-manual`. No raw hex in components. Red **text** uses `text-down-fg` (4.5:1 on every surface); `--down` is for bars, icons and borders.
 - All numbers: class `num` (Fira Code, tabular). Minus is U+2212 (format.ts handles it).
 - Color never alone: up/down also shows ▲/▼ and a sign; checks show ✓/✗ icons plus text.
 - Radius: cards `rounded-lg` (12px), controls `rounded-md` (8px). 1px borders, no card shadows.

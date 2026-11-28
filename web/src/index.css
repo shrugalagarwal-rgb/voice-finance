@@ -7,6 +7,7 @@
   --bg: #020617; --card: #0E1223; --card-2: #1E293B; --border: #334155;
   --fg: #F8FAFC; --fg-muted: #94A3B8; --accent: #22C55E;
   --up: #22C55E; --down: #EF4444; --total: #64748B;
+  --down-fg: #F87171; /* red text: --down on --card-2 is 3.89:1, below the 4.5:1 in §12 */
   --guide: #60A5FA; --computed: #A78BFA; --manual: #F59E0B; --ring: #FFFFFF;
 
   --background: var(--bg); --foreground: var(--fg);
@@ -33,6 +34,7 @@
   --color-accent: var(--accent);
   --color-up: var(--up);
   --color-down: var(--down);
+  --color-down-fg: var(--down-fg);
   --color-total: var(--total);
   --color-guide: var(--guide);
   --color-computed: var(--computed);

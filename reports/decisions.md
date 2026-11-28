@@ -12,3 +12,11 @@
 - **Review step:** `codex exec -s read-only -C <repo> "<user's prompt>"`. The read-only sandbox only enforces "Do not edit files". Output is saved to `reports/Txx-review.md`.
 - **Assumption:** `/api/state` returns `{review, drawer_metric, details?, report?}`. HANDOFF §9 only says "last review + open drawer metric". Backend must confirm.
 - **Skipped (optional per §13):** ambient Dot Field background, GSAP.
+
+## T02–T07 round
+- **T07:** SourceDrawer uses the Base UI Dialog that shadcn Sheet wraps, with Sheet's classes, instead of `SheetContent`. `SheetContent` always renders a dimming backdrop, and T07 requires the waterfall to stay visible. Accepted.
+- **T03:** Toasts strips the `"Not in filing: "` prefix that store.ts adds for refusals. The two files are coupled. Watch for this if the prefix changes.
+- **T02:** Tooltips are used without a `TooltipProvider`. T08 should wrap the app in one if Base UI requires it.
+- **T05:** "Working…" uses an opacity pulse rather than a shimmer, because a shimmer needs CSS in `index.css`. Revisit at polish time.
+- **Contrast token:** added `--down-fg: #F87171` (Tailwind `text-down-fg`) for red text. `--down` #EF4444 measures 3.89:1 on `--card-2`, which fails the §12 4.5:1 rule. `--down-fg` measures 6.72 on card and 5.29 on card-2. All other tokens pass on both surfaces. Bars, icons and borders keep `--down`.
+- **T05:** the runtime reduced-motion toggle (P3) was skipped. The CSS guard covers CSS animations, and the motion hook reads the preference at mount, which is acceptable for a demo.
