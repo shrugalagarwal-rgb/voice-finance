@@ -37,3 +37,5 @@
 - Currency always from `review.currency`, shown as an ISO code (`CAD 398,000`), matching the engine's headline wording.
 - Label-in-name (WCAG 2.5.3, Lighthouse) moved into T12 because T12 rewrites the flagged KPI/waterfall components.
 - **Assumed API** (no `docs/build_plan.md` in the repo): `POST /api/review {company:'demo_co', base:'Q2', actual:'Q3'}`, `POST /api/details {review_id, row_key}`, `EngineError {code, message, details}` (`*_not_found` → refusal). `/api/state.drawer_metric` holds a row_key. Backend must confirm.
+- **Rules before the first review (T12d review, P2): skipped.** HANDOFF §8 step 1 shows the rules panel before the voice command, but the v5.1 API has no rules endpoint before a review. **Backend follow-up:** `GET /api/rules` (or `/api/state` carrying `rules_applied`). Until then, the RulesLine shows an invite until the first review.
+- **Codex hit its usage limit (until 6:13 PM)** during the T12b review. The user chose to continue with a read-only Claude reviewer (`feature-dev:code-reviewer`, which has no edit tools) using the same review prompt. Reviews from that point on are marked "Claude review" in `reports/Txx-review.md`.
