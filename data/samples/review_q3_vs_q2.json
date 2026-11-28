@@ -1,5 +1,5 @@
 {
-  "review_id": "review-698908a421f2",
+  "review_id": "review-922909dc6e10",
   "company_id": "demo_co",
   "company": "Demo Company",
   "period": "Q3",
@@ -1109,7 +1109,7 @@
   "warnings": [],
   "inputs": {
     "workbook_file": "sample_company_q2_q3.xlsx",
-    "workbook_sha256": "c795fdc894b30ac40c566b05b9e2f0069b58b70ad6e9e7661250135de0fc002a",
+    "workbook_sha256": "107380b0f9d7b8c7692ee53215f4a6a71aa94f06216c9abedb639dd0a2ae3ba8",
     "rules_file": "company_rules.json",
     "rules_sha256": "87d0e01ccf8073f4810351e068c94244825280bb88f347e7c9646c051511e4a4",
     "rules_version": "2026-11-28.1",

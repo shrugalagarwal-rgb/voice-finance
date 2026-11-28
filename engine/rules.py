@@ -106,7 +106,7 @@ def load_rules(path: str | Path) -> LoadedRules:
         raise EngineError("rules_not_found", f"Rules file not found: {path.name}") from None
     try:
         data = json.loads(raw, parse_float=Decimal)
-    except json.JSONDecodeError as e:
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
         raise EngineError("invalid_rules", f"{path.name} is not valid JSON: {e}") from None
     try:
         rules = CompanyRules.model_validate(data)

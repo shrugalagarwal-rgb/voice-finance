@@ -64,6 +64,18 @@ def _p(d: Decimal) -> str:
     return str(d.quantize(CENT, rounding=ROUND_HALF_UP))
 
 
+def _cmp(value: Decimal, threshold: Decimal, hit: bool, fmt=None) -> str:
+    """Value for a threshold comparison: normal display, unless rounding would make the comparison read wrong."""
+    shown = value.quantize(CENT, rounding=ROUND_HALF_UP)
+    if (shown >= threshold) == hit:
+        return (fmt or _n)(value)
+    for places in range(3, 29):
+        q = value.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+        if (q >= threshold) == hit:
+            return str(q)
+    return str(value)
+
+
 def _money_text(d: Decimal, currency: str, signed: bool = False) -> str:
     q = d.quantize(CENT, rounding=ROUND_HALF_UP)
     body = f"{abs(int(q)):,}" if q == q.to_integral_value() else f"{abs(q):,.2f}"
@@ -171,7 +183,7 @@ def evaluate_variance(
     )
 
     amount_hit = abs(variance) >= rule.materiality_amount
-    amount_txt = f"|variance| {_n(abs(variance))} {'>=' if amount_hit else '<'} {_n(rule.materiality_amount)}"
+    amount_txt = f"|variance| {_cmp(abs(variance), rule.materiality_amount, amount_hit)} {'>=' if amount_hit else '<'} {_n(rule.materiality_amount)}"
     joiner = "and" if rule.materiality_logic == "all" else "or"
     if variance == 0:
         material = False
@@ -181,7 +193,7 @@ def evaluate_variance(
         reason = f"{amount_txt} (percent test not applicable: budget is 0)"
     else:
         pct_hit = abs(pct) >= rule.materiality_percent
-        pct_txt = f"|variance %| {_p(abs(pct))}% {'>=' if pct_hit else '<'} {_n(rule.materiality_percent)}%"
+        pct_txt = f"|variance %| {_cmp(abs(pct), rule.materiality_percent, pct_hit, _p)}% {'>=' if pct_hit else '<'} {_n(rule.materiality_percent)}%"
         material = (amount_hit and pct_hit) if rule.materiality_logic == "all" else (amount_hit or pct_hit)
         reason = f"{amount_txt} {joiner} {pct_txt}"
     steps.append(
@@ -247,6 +259,11 @@ def _change_steps(cur: RawLine, prior: RawLine, period: str, compare: str) -> tu
     return change, pct, steps
 
 
+def _compare_note(w: EngineWarning, compare: str) -> EngineWarning:
+    """A compare-period data issue, kept visible but not counted against the current-period row."""
+    return w.model_copy(update={"code": f"compare_{w.code}", "severity": "info", "message": f"In {compare}: {w.message}"})
+
+
 def _prior(
     cur: RawLine, cur_ok: bool, prior: RawLine | None, rules: CompanyRules, period: str, compare: str, file: str
 ) -> tuple[PeriodComparison, list[EngineWarning], list[CalculationStep]]:
@@ -276,7 +293,7 @@ def _prior(
         )
         return (
             PeriodComparison(period=compare, status="excluded", budget=prior.budget, actual=prior.actual, source=src),
-            [w, *prior.issues],
+            [w, *(_compare_note(i, compare) for i in prior.issues)],
             [],
         )
     if prior.line_type != cur.line_type:
@@ -306,7 +323,7 @@ def _prior(
         actual_change_percent=change_pct,
         source=src,
     )
-    return comp, list(res.issues), steps
+    return comp, [_compare_note(i, compare) for i in res.issues], steps
 
 
 def _evaluate_line(
@@ -369,14 +386,14 @@ def _evaluate_line(
     )
 
 
-def _totals(rows: list[ReviewRow], rule: VarianceRule, compare: str | None) -> Totals:
+def _totals(rows: list[ReviewRow], rule: VarianceRule, compare: str | None, compare_complete: bool) -> Totals:
     inc = [r for r in rows if r.line_type == rule.applies_to and r.status != "excluded"]
     budget = sum((r.budget for r in inc if r.budget is not None), ZERO)
     actual = sum((r.actual for r in inc if r.actual is not None), ZERO)
     variance = rule.variance(actual, budget)
     pct = variance / budget * HUNDRED if budget != 0 else None
     prior_actual = change = change_pct = None
-    if compare and inc and all(r.prior is not None and r.prior.status in ("ok", "warning") for r in inc):
+    if compare and compare_complete and inc and all(r.prior is not None and r.prior.status in ("ok", "warning") for r in inc):
         prior_actual = sum((r.prior.actual for r in inc if r.prior and r.prior.actual is not None), ZERO)
         change = actual - prior_actual
         change_pct = change / prior_actual * HUNDRED if prior_actual != 0 else None
@@ -400,10 +417,12 @@ def _review_id(company_id: str, period: str, compare: str | None, loaded: Loaded
         "rules_sha256": loaded.sha256,
         "engine_version": ENGINE_VERSION,
         "lines": [
-            [l.sheet, l.row, l.department, l.category, l.line_type, str(l.budget), str(l.actual)]
+            [l.sheet, l.row, l.department, l.category, l.line_type, str(l.budget), str(l.actual), l.budget_cell, l.actual_cell]
             for p in sorted(wb.sheets)
             for l in wb.sheets[p].lines
         ],
+        "workbook_file": wb.file,
+        "sheet_notes": [[w.code, w.sheet, w.row] for p in sorted(wb.sheets) for w in wb.sheets[p].warnings],
     }
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
     return f"review-{digest[:12]}"
@@ -460,7 +479,14 @@ def build_review(wb: WorkbookData, loaded: LoadedRules, company_id: str, period:
     for r in rows:
         warnings.extend(r.validation)
 
+    # Line types whose compare-period total would be incomplete: a compare line with no usable
+    # current-period match is not in any current row, so it would silently drop out of the sum.
+    incomplete: set[str | None] = set()
     if prev:
+        usable_cur = {r.row_key for r in rows if r.status != "excluded"}
+        for l in prev.lines:
+            if l.row_key not in usable_cur or l.blocked:
+                incomplete.add(l.line_type)
         cur_keys = {l.row_key for l in cur.lines}
         for l in prev.lines:
             if l.row_key not in cur_keys:
@@ -475,14 +501,18 @@ def build_review(wb: WorkbookData, loaded: LoadedRules, company_id: str, period:
                     )
                 )
 
-    by_type = {rule.applies_to: _totals(rows, rule, compare) for rule in rules.rules.values()}
+    unknown_type = None in incomplete
+    by_type = {
+        rule.applies_to: _totals(rows, rule, compare, not unknown_type and rule.applies_to not in incomplete)
+        for rule in rules.rules.values()
+    }
     for lt, t in by_type.items():
         if compare and t.rows_included and t.prior_actual is None:
             warnings.append(
                 EngineWarning(
                     code="compare_totals_unavailable",
                     severity="warning",
-                    message=f"{lt.capitalize()} {compare} totals not shown: not every {period} line has a usable {compare} row",
+                    message=f"{lt.capitalize()} {compare} totals not shown: the {period} and {compare} lines do not match one-to-one",
                 )
             )
 
@@ -530,7 +560,7 @@ def build_review(wb: WorkbookData, loaded: LoadedRules, company_id: str, period:
 def run_review(
     company_id: str = "demo_co",
     period: str = "Q3",
-    compare_period: str | None = "Q2",
+    compare_period: str | None = None,
     *,
     workbook_path: str | Path | None = None,
     rules_path: str | Path | None = None,
@@ -578,8 +608,8 @@ def find_row(review: Review, department: str | None = None, category: str | None
         ]
     else:
         raise EngineError("row_not_specified", "Give a row_key, or a department and/or category")
-    if len(match) == 1:
-        return match[0]
+    if len(match) == 1 or (match and len({r.row_key for r in match}) == 1):
+        return match[0]  # several matches with one key are duplicate copies, all excluded with the same reason
     available = [r.row_key for r in rows]
     if not match:
         raise EngineError("row_not_found", "No matching line in this review", {"available": available})
